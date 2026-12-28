@@ -97,7 +97,7 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 .mbtn.warn{font-family:var(--body);font-size:13px;font-weight:900;min-width:0;padding:6px 16px;background:#ffe1d8}
 .foot{position:absolute;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:0;right:0;font-size:11px;letter-spacing:.2em;color:var(--cream);opacity:.7;text-shadow:0 1px 0 var(--ink)}
 /* the way in for parents, as on the KidsPad dashboard: a small pale gear, a tap does nothing, holding it for three seconds fills the ring and opens the settings */
-.hold{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:64px;height:64px;padding:0;border:0;background:none;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.hold{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:64px;height:64px;padding:0;border:0;background:none;touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .hold svg{display:block;width:100%;height:100%;pointer-events:none}
 .hold .gear{fill:#fff;stroke:#fff;opacity:.45}
 .hold .gear rect{stroke:none}
@@ -4396,7 +4396,7 @@ function pUp(e){
 cv.addEventListener('pointerup',pUp);cv.addEventListener('pointercancel',pUp);
 cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')hover=null;});
 cv.addEventListener('wheel',e=>{e.preventDefault();if(mode==='map')MAP.zt=clamp(MAP.zt*Math.exp(e.deltaY*.0015),.45,7);if(mode==='play'){skipIntro();zoomAt(e.clientX,e.clientY,z*Math.exp(-e.deltaY*.0015));}},{passive:false});
-cv.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>e.preventDefault());   // whole page, not only the canvas: a long press on the settings gear must not open the browser's menu and end the hold
 document.addEventListener('gesturestart',e=>e.preventDefault());
 /* polish pass, mapCam: flick the map and it glides on, pull past either end and it stretches, two fingers zoom around the spot they hold (these run after the handlers above) */
 {const D={id:-1,x:0,y:0,v:0,t:0,on:false,mx:0,my:0,pz:1};
@@ -4868,7 +4868,7 @@ function frame(ms){
 
 /* ---------- boot ---------- */
 /* build.js raises the last number and stamps the time on every build */
-const VERSION='0.4.32',BUILT='2026-12-25 10:31 UTC';
+const VERSION='0.4.33',BUILT='2026-12-28 07:29 UTC';
 document.querySelectorAll('.verT').forEach(e=>{e.textContent='DEMO · v'+VERSION+(BUILT?' · '+BUILT:'');});
 'TUMBLEBUDS'.split('').forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch;s.style.animationDelay=(i*.09)+'s';$('logo').append(s);});
 if(/[?&]all\b/.test(location.search))SAVE.all=1;
