@@ -1,5 +1,5 @@
 // Builds the installable (PWA) version of the game into ./docs for GitHub Pages.
-// Usage: node build.js
+// Usage: node build.js [--keep]
 // index.html is the single source (it is also what gets published as the claude.ai artifact);
 // this wraps it in a full document, points it at the local three.js copy and writes the manifest + service worker.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
@@ -8,8 +8,8 @@ fs.mkdirSync(out, { recursive: true });
 
 const CDN = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 let src = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-// every build gets a new visible version (shown on the title screen, in Settings and in the pause menu)
-{
+// every build gets a new visible version (shown on the title screen, in Settings and in the pause menu); --keep leaves it as it is
+if (!process.argv.includes('--keep')) {
   const m = src.match(/const VERSION='(\d+)\.(\d+)\.(\d+)',BUILT='[^']*';/);
   if (!m) throw new Error('VERSION line not found');
   const d = new Date(), p = n => String(n).padStart(2, '0');
