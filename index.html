@@ -4988,7 +4988,7 @@ const MOVIE=(()=>{
         for(let i=0;i<26;i++){const a=rr(i,360)*TAU,x=20+Math.cos(a)*(520+rr(i,361)*50),z=Math.sin(a)*(236+rr(i,362)*30),y=gy(x,z);if(y<-6)continue;p.push(i%3?part(sph(6,4),i%2?'#ffd0e0':'#fffaf0',M(x,y+1,z,2.6,1.4,2.2)):part(cyl(1,1,.8,5),'#ff7b6b',M(x,y+.6,z,3.6,1,3.6,0,i,0)));}
         p.push(rod(-470,gy(-470,150)+2.4,150,-436,gy(-436,170)+2.4,170,2.6,'#b89a70',3.2),rod(120,gy(120,190)+2,190,150,gy(150,180)+2,180,2.2,'#b89a70',2.8));
         /* tree ferns and cycads along the way */
-        const fl=[],cy2=[],bl=[];for(let i=0;i<40;i++){const x=-530+rr(i,363)*420,z=-150+rr(i,364)*330,y=gy(x,z);pth(x,pv);if(y<1||inSw(x,z)||Math.abs(z-pv.z)<15)continue;(i%3===0?cy2:fl).push([x,y-.5,z,(i%3===0?.75:.5)+rr(i,365)*.4,rr(i,366)*6]);}
+        const fl=[],cy2=[],bl=[];for(let i=0;i<40;i++){const x=-530+rr(i,363)*420,z=-150+rr(i,364)*330,y=gy(x,z);pth(x,pv);if(y<1||inSw(x,z)||(z-pv.z>-15&&z-pv.z<48))continue;(i%3===0?cy2:fl).push([x,y-.5,z,(i%3===0?.75:.5)+rr(i,365)*.4,rr(i,366)*6]);}
         for(let i=0;i<12;i++){const a=rr(i,367)*TAU,x=20+Math.cos(a)*470,z=Math.sin(a)*205,y=gy(x,z);if(y<-4||Math.hypot(x-200,z+40)<200||x>300)continue;cy2.push([x,y-.5,z,.8+rr(i,368)*.4,rr(i,369)*6]);}
         MS.forEach((m,i)=>{if(i)cy2.push([m[0]-m[3]*.4,m[1]+1,m[2]-m[3]*.3,.7,i],[m[0]+m[3]*.45,m[1]+1,m[2]+m[3]*.1,.55,i*2]);});
         for(let i=0;i<30;i++){const x=-530+rr(i,370)*640,z=-120+rr(i,371)*280,y=gy(x,z);pth(x,pv);if(y<1||inSw(x,z)||Math.abs(z-pv.z)<12)continue;bl.push([x,y-1,z,.5+rr(i,372)*.5,rr(i,373)*6]);}
@@ -5257,9 +5257,10 @@ const MOVIE=(()=>{
 
   /* ---------- the ending of The Dino Egg ---------- */
   function pth(x,v){const g=Math.exp(-Math.pow((x-200)/85,2)),c=ss(350,425,x);return v.set(x,9+88*g+143*c,(34+Math.sin(x*.013)*22)*(1-g)*(1-c)+62*g*(1-c)-20*c+Math.sin(c*PI)*140);}
-  function train(x0,t){const v=q.v;for(let i=0;i<6;i++){const x=x0-i*17;pth(x,v);const wet=x>-150&&x<64,hp=Math.abs(Math.sin(t*7+i*1.1))*(wet?2.5:8),s=i===0?5.4:6.4,y=v.y+s+hp-(wet?2.4:0);
-      bit(v.x,y,v.z,s,s*1.12,s,0,0,i===0?dq.pal.rori:dq.pal.bud);if(i>0)bit(v.x,y+s*1.25,v.z,1.4,2,1.4,0,0,dq.pal.sprout);else bit(v.x+2.6,y+s*.9,v.z,2.4,2.2,2.4,0,0,dq.pal.rori);
-      if(wet)bit(v.x-5,v.y+.6,v.z,6+hp,.5,5+hp,0,0,dq.pal.foam[i%2]);}}
+  function train(x0,t){const v=q.v,B=q.buds;for(let i=0;i<6;i++){const x=x0-i*19;pth(x+3,v);const ax=v.x,az=v.z,ay=v.y;pth(x,v);const px=v.x,pz=v.z,py=Math.max(v.y,x<340?274*(1-Math.hypot(px-200,pz+40)/160)+.5:0),ry=Math.atan2(ax-px,az-pz),up=sat((ay-py)/3),wet=x>-150&&x<64,ph=t*14+i*1.1,dip=wet?-3.2:0;
+      if(i===0){const r=rori(px,py+dip,pz,ry);rWalk(r,ph*1.3);rWag(r,16);r.g.scale.setScalar(.74);r.g.position.y+=Math.abs(Math.sin(ph*.5))*(wet?.8:2.4);r.g.rotation.x=-up*.45;}
+      else{const b=bud(B[i-1],px,py+dip,pz,ry);walk(b,ph);b.g.scale.setScalar(.7);b.g.position.y+=Math.abs(Math.sin(ph*.5))*(wet?.8:3);b.g.rotation.x=-up*.4;if(i===3)cakeHat(b);if(i===5)eyes(b,.6);if(wet||i===1&&Math.sin(t*1.7)>.2)armsUp(b,wet?.7:1,Math.sin(t*12+i)*.5);}
+      if(wet)bit(px,7.6,pz,7+Math.sin(ph)*1.2,.5,6+Math.sin(ph)*1.2,0,0,dq.pal.foam[i%2]);}}
   function eA(t,d){ // through the ferns, across the swamp
     sky(0x2f86e0,0xa9dcfa,2600,13000);dMini();const u=t/d,x=lerp(-470,20,u),v=pth(x-30,q.v),y=v.y,z=v.z;lite(x,0,0,-.42,.72,.55,360,0xfff4e0,1,0xd8efff,0xc8b47a,.55);
     train(x,t);pUp=.1;camAt(x-20,y+16,z,lerp(.34,.12,u),.6,lerp(300,340,u),180,250);fadeA=1-ss(0,.8,t);
@@ -5987,7 +5988,7 @@ function frame(ms){
 
 /* ---------- boot ---------- */
 /* build.js raises the last number and stamps the time on every build */
-const VERSION='0.4.39',BUILT='2026-12-29 09:50 UTC';
+const VERSION='0.4.42',BUILT='2026-12-29 10:04 UTC';
 document.querySelectorAll('.verT').forEach(e=>{e.textContent='DEMO · v'+VERSION+(BUILT?' · '+BUILT:'');});
 'TUMBLEBUDS'.split('').forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch;s.style.animationDelay=(i*.09)+'s';$('logo').append(s);});
 if(/[?&]all\b/.test(location.search))SAVE.all=1;
