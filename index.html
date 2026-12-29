@@ -753,7 +753,7 @@ const STORY=(()=>{const q=(location.search.match(/[?&]story=(\d)/)||[])[1];retur
 setStory(STORY);if(STORY)SAVE.stars=STARS2;
 function persist(){try{localStorage.setItem('tumblebuds',JSON.stringify(Object.assign({},SAVE,{stars:STARS1,stars2:STARS2})));}catch(e){}}
 function switchStory(n){SAVE.story=n?1:0;persist();try{sessionStorage.setItem('tb-go','map');}catch(e){}
-  const u=location.pathname+location.search.replace(/([?&])story=\d&?/,'$1').replace(/[?&]$/,'');if(u===location.pathname+location.search)location.reload();else location.replace(u);}
+  const u=location.pathname+location.search.replace(/([?&])story=\d&?/,'$1').replace(/[?&]$/,'');const hs=!!location.hash,same=u===location.pathname+location.search;if(same&&!hs)location.reload();else{location.replace(u);if(same)location.reload();}}
 /* lab switches: every optional effect of the polish pass registers here (LABDEF.id='Label') and asks lab('id') at run time,
    so each one can be switched off in Settings > Lab to compare. ?laboff in the address turns all of them off. */
 const LABDEF={};
@@ -4739,7 +4739,7 @@ $('mNext').addEventListener('click',()=>{sfx('ui');selectLevel(MAP.sel+1);});
   b.addEventListener('pointerdown',()=>{off();b.classList.add('on');t=setTimeout(()=>{off();if(mode==='title'&&!$('title').hidden){initAudio();sfx('ui');openSettings();}},3000);});
   for(const e of ['pointerup','pointercancel','pointerleave'])b.addEventListener(e,off);}
 $('bSetBack').addEventListener('click',()=>{sfx('ui');show('title');});
-$('bReset').addEventListener('click',()=>{STARS1.length=0;STARS2.length=0;SAVE.all=0;SAVE.seen2=0;persist();sfx('ui');toast(tr(55));});
+$('bReset').addEventListener('click',()=>{STARS1.length=0;STARS2.length=0;SAVE.all=0;SAVE.seen2=0;SAVE.story=0;persist();sfx('ui');toast(tr(55));});
 $('bEndMap').addEventListener('click',()=>{sfx('ui');toMenu('map');});
 $('bMenu').addEventListener('click',()=>{if(mode!=='play'||cine)return;initAudio();sfx('ui');menuOpen=true;show('pause');});
 $('pResume').addEventListener('click',()=>{sfx('ui');menuOpen=false;show(null);});
