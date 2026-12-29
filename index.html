@@ -4922,7 +4922,7 @@ const MOVIE=(()=>{
     const eggG=(s)=>merge([part(sph(16,12),'#fff6e0',M(0,12,0,9,12,9))].concat(eggSpots(9,12,9,12,-1.1,1.2)));
     D.eggG=eggG();
     /* --- the island seen from the rocket: fern forest, swamp, fire mountain, nest cliffs --- */
-    {const g=D.mini=grp(),p=[shade(blobGeo(560,22,8,41,.2),'#e2c884','#f8e6ac',M(20,-30,0,1.05,.07,.5)),shade(blobGeo(210,14,6,42,.3),'#3f9440','#8fd45c',M(-300,-13,-10,1.15,.12,.95)),shade(blobGeo(170,12,6,45,.3),'#5a9a4a','#9ad06a',M(-50,-12,0,1.1,.1,1)),
+    {const g=D.mini=grp(),land=shade(blobGeo(560,40,22,41,.2),'#e2c884','#f8e6ac',M(20,-30,0,1.05,.07,.5)),p=[land,shade(blobGeo(210,14,6,42,.3),'#3f9440','#8fd45c',M(-300,-13,-10,1.15,.12,.95)),shade(blobGeo(170,12,6,45,.3),'#5a9a4a','#9ad06a',M(-50,-12,0,1.1,.1,1)),
         part(cyl(1,1,1,24),'#6fbe9a',M(-40,6.6,10,122,1,86)),part(cyl(1,1,1,24),'#3f9a80',M(-44,7,14,92,1,60)),
         shade(blobGeo(200,12,6,43,.3),'#5a4a48','#8a7a6a',M(200,-16,-30,1.1,.14,1)),shade(new T3.ConeGeometry(160,274,11),'#33282e','#6e5c5a',M(200,137,-40)),
         shade(cyl(62,72,150,7),'#b88850','#f2d498',M(440,75,-20)),shade(cyl(52,62,112,7),'#b88850','#eccb8c',M(380,56,58)),shade(cyl(50,60,124,7),'#b88850','#eccb8c',M(506,62,36)),shade(cyl(46,56,92,7),'#b08048','#e6c484',M(474,46,-104)),shade(cyl(44,54,70,7),'#b08048','#e6c484',M(350,35,-76)),
@@ -4934,12 +4934,15 @@ const MOVIE=(()=>{
       /* --- the small things that make it a place: a shallow rim of sea, the trail, plants, rocks, bones, nests and little dinosaurs --- */
       {const el=(x,z,cx,cy,cz,rx,ry,rz)=>{const k=1-Math.pow((x-cx)/rx,2)-Math.pow((z-cz)/rz,2);return k>0?cy+ry*Math.sqrt(k):-9;},gy=(x,z)=>Math.max(el(x,z,20,-30,0,588,39,280),el(x,z,-300,-13,-10,241,25,200),el(x,z,-50,-12,0,187,17,170))-1,
           put=(l,m)=>{for(const q2 of l)p.push(q2.applyMatrix4(m));},pv=V3(0,0,0),inSw=(x,z)=>Math.pow((x+40)/122,2)+Math.pow((z-10)/86,2)<1,coneR=y=>160*(1-y/274);
-        p.push(part(cyl(1,1,.5,40),'#3fb4dc',M(20,-2.4,0,668,1,352)),part(cyl(1,1,.5,40),'#7fd8e8',M(20,-1.8,0,632,1,318)),part(cyl(1,1,.5,40),'#fdf3cf',M(20,-1.2,0,606,1,296)));
+        /* the land is a meadow with a narrow beach: grass above the waterline (lighter and darker patches), sand at the shore and at the foot of the cliffs */
+        {const ps=land.attributes.position,cs=land.attributes.color,ga=lin('#9ad862'),gb=lin('#7cc452'),sa=lin('#f8e6ac'),t=new T3.Color();
+          for(let i=0;i<ps.count;i++){const x=ps.getX(i),y=ps.getY(i),z=ps.getZ(i),n=.5+.5*Math.sin(x*.021+Math.sin(z*.017)*2.4)*Math.cos(z*.026),k=sat((y+.2+n*1.6)/1.6)*(1-ss(250,400,x)*.85);
+            if(k<=0)continue;t.copy(ga).lerp(gb,n);cs.setXYZ(i,lerp(cs.getX(i),t.r,k),lerp(cs.getY(i),t.g,k),lerp(cs.getZ(i),t.b,k));}}
         /* the trail of the journey: pale stepping stones from the beach to the foot of the cliffs */
         for(let x=-520;x<=344;x+=13){pth(x,pv);if(inSw(pv.x,pv.z)){if(Math.round(x/13)%2)continue;p.push(part(cyl(1,1,1.6,8),'#8a6238',M(pv.x,7.9,pv.z,5.6,1,4.4)),part(cyl(1,1,.4,8),'#b98a4a',M(pv.x,8.8,pv.z,4.2,1,3.2)));continue;}
           const y=x>90&&x<310?pv.y-1.2:Math.max(gy(pv.x,pv.z)+.6,x>-470?8.6:-9);p.push(part(cyl(1,1,.7,7),x>90&&x<310?'#b8a8a0':'#fff0c8',M(pv.x,y,pv.z,3.3,1,2.7,0,x,0)));}
         /* giant footprints up the beach */
-        for(let i=0;i<7;i++){const x=-556+i*15,z=128-i*13+(i%2?9:-9),y=gy(x,z)+.5;p.push(part(cyl(1,1,.4,9),'#cfae6c',M(x,y,z,6,1,7.5,0,.6,0)));for(let k=-1;k<=1;k++)p.push(part(cyl(1,1,.4,6),'#cfae6c',M(x+7+k*1.5,y,z-6+k*4.5,2,1,2)));}
+        for(let i=0;i<7;i++){const x=-500+i*15,z=150-i*12+(i%2?9:-9),y=gy(x,z)+.5;p.push(part(cyl(1,1,.4,9),'#6fae4e',M(x,y,z,6,1,7.5,0,.6,0)));for(let k=-1;k<=1;k++)p.push(part(cyl(1,1,.4,6),'#6fae4e',M(x+7+k*1.5,y,z-6+k*4.5,2,1,2)));}
         /* little dinosaurs */
         const neckD=(x,z,ry,sc2,down)=>{const hx=down?26:20,hy=down?9:35,l=[part(sph(10,7),RC,M(0,13,0,8,6.6,13)),part(sph(8,6),RBL,M(0,11,0,6.8,5,11.4)),rod(0,15,9,0,(15+hy)/2+(down?9:1),hx*.6,3.1,RC),rod(0,(15+hy)/2+(down?9:1),hx*.6,0,hy,hx,2.5,RC),part(sph(8,6),RC,M(0,hy,hx+2,3.3,2.9,4.6)),part(sph(5,4),INK,M(-2.4,hy+1,hx+3.6,.8,.9,.8)),part(sph(5,4),INK,M(2.4,hy+1,hx+3.6,.8,.9,.8)),
             part(new T3.ConeGeometry(4.4,22,7),RC,M(0,11,-20,1,1,1,-PI/2-.25,0,0))];for(const sx of[-4.6,4.6])for(const sz of[6.5,-6.5])l.push(part(cyl(2.3,2.8,10,7),RC,M(sx,5,sz)));for(const q2 of[[-3,17.6,-4,2.4],[2.6,18.6,2,2.8],[0,18.2,-9,2],[3.6,17,-7,1.6]])l.push(part(sph(6,4),RS,M(q2[0],q2[1],q2[2],q2[3],1,q2[3])));
@@ -4995,7 +4998,18 @@ const MOVIE=(()=>{
       for(let i=0;i<4;i++){const a=.6+i*1.5,ye=150-i*22,re=160*(1-ye/274)+3;lv.push(part(sph(8,5),'#ff8a28',M(200+Math.cos(a)*re,ye-2,-40+Math.sin(a)*re,11,4,11)),part(sph(8,5),'#ffd24a',M(200+Math.cos(a)*(re+1),ye-1.4,-40+Math.sin(a)*(re+1),6.5,3.4,6.5)));}
       for(const q2 of[[60,-150,13],[330,90,10],[150,140,8]])lv.push(part(cyl(1,1,.8,9),'#ff7a20',M(q2[0],2.4,q2[1],q2[2],1,q2[2]*.75)),part(cyl(1,1,.9,9),'#ffd24a',M(q2[0],2.5,q2[1],q2[2]*.55,1,q2[2]*.4)));
       mesh(merge(lv),glow,g,0).receiveShadow=false;
-      const w=mesh(new T3.PlaneGeometry(60000,60000),new T3.MeshStandardMaterial({color:0x1f8fc8,roughness:.6}),g,0);w.rotation.x=-PI/2;w.position.y=-3;
+      /* the sea: turquoise shallows round the coast, deep blue further out, surf rolling in, wavelets drifting */
+      const wm=D.sea=new T3.ShaderMaterial({fog:true,uniforms:T3.UniformsUtils.merge([T3.UniformsLib.fog,{uT:{value:0}}]),
+        vertexShader:'varying vec3 vW;\n#include <fog_pars_vertex>\nvoid main(){vec4 wp=modelMatrix*vec4(position,1.);vW=wp.xyz;vec4 mvPosition=viewMatrix*wp;gl_Position=projectionMatrix*mvPosition;\n#include <fog_vertex>\n}',
+        fragmentShader:'uniform float uT;varying vec3 vW;\n#include <common>\n#include <fog_pars_fragment>\nfloat h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+vec2(1.,1.)),f.x),f.y);}\nfloat el(vec2 p,vec2 c,vec2 r){return length((p-c)/r);}\n'
+          +'void main(){vec2 p=vW.xz;float far=1.-smoothstep(1400.,4200.,length(p));float n=vn(p*.006+uT*.03)+.5*vn(p*.017-uT*.05);\n'
+          +'float d=min(el(p,vec2(20.,0.),vec2(424.,202.)),el(p,vec2(-300.,-10.),vec2(221.,183.)));float s=(d-1.)*200.+(n-.75)*34.;\n'
+          +'vec3 c=mix(vec3(.2,.74,.78),vec3(.045,.4,.72),smoothstep(6.,130.,s));c=mix(c,vec3(.02,.24,.6),smoothstep(130.,900.,s));\n'
+          +'c*=.9+.2*vn(p*.0035+vec2(uT*.04,uT*.015));\n'
+          +'float w=sin(p.y*.075+vn(p*.011)*9.+uT*.9),m=smoothstep(.58,.82,vn(p*.009+vec2(3.,uT*.025)));c=mix(c,vec3(.7,.92,1.),smoothstep(.9,.98,w)*m*.34*far);\n'
+          +'float fl=smoothstep(.72,.96,sin(s*.1-uT*1.5+n*2.2))*(1.-smoothstep(18.,100.,s))*smoothstep(-8.,10.,s);c=mix(c,vec3(1.),fl*.75);\n'
+          +'gl_FragColor=vec4(c,1.);\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n#include <fog_fragment>\n}'});
+      const w=mesh(new T3.PlaneGeometry(60000,60000),wm,g,0);w.receiveShadow=false;w.rotation.x=-PI/2;w.position.y=-3;
       const cl=[];for(let i=0;i<22;i++){const a=rr(i,218)*TAU,r=760+rr(i,219)*1500;cl.push([Math.cos(a)*r,330+rr(i,220)*200,Math.sin(a)*r-300,5+rr(i,221)*7,rr(i,222)*6]);}
       inst(o.cloudG,cl,o.cloudM,g,0).receiveShadow=false;}
     /* --- the landing beach: sand, giant footprints leading into the ferns, the fire mountain far behind --- */
@@ -5123,7 +5137,7 @@ const MOVIE=(()=>{
   function moonAt(x,y,z,s,ry){const m=q.moon;m.visible=true;m.position.set(x,y,z);m.rotation.set(.1,ry,-.08+Math.sin(mt*.8)*.03);m.scale.setScalar(s);}
   function puffs(x,y,z,t,n){if(t<=0)return;const e=1-Math.exp(-t*1.3);for(let i=0;i<n;i++){const a=rr(i,280)*TAU,r=e*(26+rr(i,281)*90),s=(8+rr(i,282)*12)*Math.min(1,t*2.5)*(1-ss(2,3.6,t));bit(x+Math.cos(a)*r,y+3+rr(i,283)*10+t*5*rr(i,284),z+Math.sin(a)*r*.8,s,s*.8,s,0,0,q.pal.smoke[i%2]);}}
   function vsmoke(x,y,z,s,n){for(let k=0;k<n;k++){const f=(mt*.16+k/n)%1,r=s*(.5+f*1.6)*(1-ss(.7,1,f))*Math.min(1,f*6);bit(x+f*f*s*5+Math.sin(f*7+k)*s*.4,y+f*s*9,z,r,r*.85,r,0,0,dq.pal.ash[k%2]);}}
-  function dMini(){dq.mini.visible=true;vsmoke(200,280,-40,17,6);{const a2=mt*.45;ptero(440+Math.cos(a2)*150,236+Math.sin(a2*1.7)*12,-20+Math.sin(a2)*120,-a2,8);dq.pt.g.scale.setScalar(.75);}glint(1,200,282,-40,70*(1+.2*Math.sin(mt*9)));}
+  function dMini(){dq.mini.visible=true;dq.sea.uniforms.uT.value=mt;vsmoke(200,280,-40,17,6);{const a2=mt*.45;ptero(440+Math.cos(a2)*150,236+Math.sin(a2*1.7)*12,-20+Math.sin(a2)*120,-a2,8);dq.pt.g.scale.setScalar(.75);}glint(1,200,282,-40,70*(1+.2*Math.sin(mt*9)));}
   function dBeach(){dq.bch.visible=true;skyBeach();vsmoke(760,830,-2900,60,5);}
   function dTop(){dq.top.visible=true;vsmoke(-2600,640,-5200,90,5);}
   function hearts(x,y,z,t,n){if(t<=0)return;for(let i=0;i<n;i++){const f=(t*.45+rr(i,290))%1,s=2.4*Math.min(1,f*5)*(1-f);bit(x+(rr(i,291)-.5)*34+Math.sin(f*6+i)*3,y+f*46,z+(rr(i,292)-.5)*16,s,s,s*.6,0,0,dq.pal.heart[i%3]);}}
@@ -5973,7 +5987,7 @@ function frame(ms){
 
 /* ---------- boot ---------- */
 /* build.js raises the last number and stamps the time on every build */
-const VERSION='0.4.37',BUILT='2026-12-29 09:00 UTC';
+const VERSION='0.4.39',BUILT='2026-12-29 09:50 UTC';
 document.querySelectorAll('.verT').forEach(e=>{e.textContent='DEMO · v'+VERSION+(BUILT?' · '+BUILT:'');});
 'TUMBLEBUDS'.split('').forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch;s.style.animationDelay=(i*.09)+'s';$('logo').append(s);});
 if(/[?&]all\b/.test(location.search))SAVE.all=1;
