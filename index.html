@@ -119,6 +119,14 @@ button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
 /* world map: the 3D map is drawn on the game canvas; this layer only holds the controls and lets drags through */
 #map{background:none;pointer-events:none;justify-content:space-between;padding-block:calc(10px + env(safe-area-inset-top,0px)) calc(12px + env(safe-area-inset-bottom,0px))}
 #map button{pointer-events:auto}
+#mStory{position:absolute;left:calc(12px + env(safe-area-inset-left,0px));top:calc(66px + env(safe-area-inset-top,0px));width:84px;height:84px;border-width:4px;box-shadow:0 6px 0 var(--shade);overflow:hidden;padding:0}
+#mStory svg{width:68px;height:68px}
+#mStory.new{animation:mStoryP 1.5s ease-in-out infinite}
+#mStory.new::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:4px solid #ffc93c;animation:mStoryR 1.5s ease-out infinite;pointer-events:none}
+@keyframes mStoryP{0%,100%{transform:scale(1) rotate(0)}40%{transform:scale(1.12) rotate(-5deg)}60%{transform:scale(1.12) rotate(5deg)}}
+@keyframes mStoryR{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.35)}}
+@media (max-height:480px),(max-width:520px){#mStory{width:62px;height:62px;top:calc(56px + env(safe-area-inset-top,0px))}#mStory svg{width:50px;height:50px}}
+@media (prefers-reduced-motion:reduce){#mStory.new,#mStory.new::after{animation:none}}
 .mtop{display:flex;align-items:center;gap:12px;width:100%}
 .mtop .mbtn{min-width:0;padding:6px 20px;font-size:17px}
 .mworld{font-family:var(--display);font-size:clamp(20px,5vw,34px);color:var(--cream);-webkit-text-stroke:1.5px var(--ink);paint-order:stroke fill;text-shadow:0 3px 0 var(--ink);flex:1;text-align:center}
@@ -339,6 +347,7 @@ html.L-mapLook #map{background:radial-gradient(ellipse 85% 80% at 50% 46%,rgba(2
 </div>
 
 <div id="map" class="screen" hidden>
+  <button class="rb" id="mStory" hidden></button>
   <div class="mtop"><button class="mbtn" id="bMapBack" data-t="43">Back</button><div class="mworld" id="mapWorld"></div><div class="mctl"><button class="rb" id="mRot" aria-label="rotate"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.4-5.3" fill="none" stroke="#5a3524" stroke-width="3" stroke-linecap="round"/><path d="M19.5 3v5h-5" fill="none" stroke="#5a3524" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="rb" id="mOut" aria-label="zoom out">&minus;</button><button class="rb" id="mIn" aria-label="zoom in">+</button></div></div>
   <div class="mpanel">
     <button class="rb" id="mPrev" aria-label="‹">&#8249;</button>
@@ -3357,6 +3366,7 @@ function mapZones(x,z){
   return[du,mt,hl,bk];
 }
 function mapH(x,z){
+  if(STORY)return mapH2(x,z);
   const q=mapZones(x,z);let h=7+vn(x*.02,z*.02)*7;
   h-=smst((1-Math.abs(x-580)/210)*1.6)*smst((z+150)/90)*52;      // Bubble Bay: a bowl in the coast
   h-=smst((z-70)/150)*64;h-=smst((-40-x)/160)*64;                 // open sea in front and to the left
@@ -3365,7 +3375,193 @@ function mapH(x,z){
   h+=q[3]*(20+vn(x*.008,z*.008+3)*70);
   return lerp(h,-56,Math.max(smst((-z-320)/130),smst((x-1860)/190)));   // it is an island: the far sides sink into the sea too
 }
+/* the land's material and the sea, shared by the maps of both stories; extra: more lines for the sea's colour (the swamp lagoon of Dinosaur Island) */
+function mapLandMat(){
+    const tm=new T3.MeshStandardMaterial({vertexColors:true,roughness:.93});
+    bumpInject(tm,'',['float n1=fbm3(vWp.xz*.05),n2=vnoise(vWp.xz*.45),n3=vnoise(vWp.xz*1.9);',
+      'float stp=smoothstep(.9,.62,vNo.y);',
+      'float rip=sin(vWp.x*.6+vWp.z*.28+n1*7.)*.5+.5;',
+      'float bd=fract(vWp.y*.11+n1*2.5),led=smoothstep(0.,.18,bd);',
+      'float warm=smoothstep(.0,.16,diffuseColor.r-diffuseColor.b)*smoothstep(.02,.1,diffuseColor.r-diffuseColor.g+.06);',
+      'vec3 c0=diffuseColor.rgb*(.72+.46*n1)*(.86+.28*n2)*(.92+.16*n3);',
+      'c0*=mix(1.,.86+.14*rip,(1.-stp)*warm);',
+      'c0=mix(c0,c0*(.74+.26*led),stp);',
+      'float tuft=smoothstep(.62,.8,vnoise(vWp.xz*.9+11.))*(1.-warm)*(1.-stp);c0*=1.-tuft*.22;',
+      'if(vWp.y<0.){float ca=vnoise(vWp.xz*.22+3.)*vnoise(vWp.xz*.31-5.);c0+=vec3(.2,.34,.3)*smoothstep(.2,.4,ca)*.5;}',
+      'diffuseColor.rgb=c0;tH=n1*2.2+n2*.6+n3*.25+rip*.4*(1.-stp)*warm+led*stp*1.3+tuft*.5;'].join(''),1.5,false);
+    return tm;
+}
+function mapWater(sc,extra){
+    // the sea: depth comes from a small height map, so the shallows are pale, the deep is blue and foam follows the shore
+    const tw=256,th=96,dd=new Uint8Array(tw*th*4);
+    for(let j=0;j<th;j++)for(let i=0;i<tw;i++){const h=mapH(-300+i/(tw-1)*2400,-480+j/(th-1)*800),o=(j*tw+i)*4;dd[o]=clamp(-h/60,0,1)*255;dd[o+1]=dd[o+2]=0;dd[o+3]=255;}
+    const ht=new T3.DataTexture(dd,tw,th,T3.RGBAFormat);ht.magFilter=ht.minFilter=T3.LinearFilter;ht.needsUpdate=true;
+    const wm=MAP.wat=new T3.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tH:{value:ht},uT:{value:0},uFog:{value:V3(0,0,0)},uFn:{value:900},uFf:{value:3200}},
+      vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+      fragmentShader:['uniform sampler2D tH;uniform float uT,uFn,uFf;uniform vec3 uFog;varying vec3 vW;',GLSL_NOISE,
+       'void main(){vec2 uv=clamp((vW.xz-vec2(-300.,-480.))/vec2(2400.,800.),0.,1.);float dp=texture2D(tH,uv).r*60.;',
+       ' if(vW.x<-300.||vW.x>2100.||vW.z>320.||vW.z<-480.)dp=46.;',
+       ' float n=vnoise(vW.xz*.07+vec2(uT*.22,uT*.1))+vnoise(vW.xz*.19-vec2(uT*.2,uT*.27))*.5;',
+       ' float k=smoothstep(0.,36.,dp);vec3 col=mix(vec3(.42,.9,.86),vec3(.07,.45,.78),k);col+=.09*(n-.75);',
+       ' float wv=sin(dp*1.1-uT*1.6+n*2.)*.5+.5;',
+       ' float foam=smoothstep(2.6,.4,dp+(n-.75)*2.)+smoothstep(.75,1.,wv)*smoothstep(9.,2.,dp)*.55;foam=clamp(foam,0.,1.);',
+       extra,
+       ' col=mix(col,vec3(1.),foam*.85);',
+       ' col+=pow(max(0.,vnoise(vW.xz*.55+vec2(uT*.5,-uT*.35))-.7)*3.3,2.)*.5;',
+       ' float a=max(max(mix(.4,.8,k),foam*.9),smoothstep(41.,45.5,dp));',
+       ' float d=length(cameraPosition-vW);col=mix(col,uFog,smoothstep(uFn,uFf,d));',
+       ' gl_FragColor=vec4(col,a);}'].join('\n')});
+    const w=new T3.Mesh(new T3.PlaneGeometry(12000,8000),wm);w.rotation.x=-Math.PI/2;w.position.set(900,0,0);w.renderOrder=2;sc.add(w);
+}
+/* ---------- the map of The Dino Egg: Dinosaur Island ---------- */
+/* 24 stops from the west beach to the east cliffs: fern forest, swamp lagoon, over the shoulder of the fire mountain, up the nest cliffs */
+const MAP2N=[[40,30],[104,-52],[172,-128],[244,-58],[306,22],[384,-22],[474,28],[544,-42],[612,-112],[690,-52],[762,18],[842,-32],[936,2],[1016,34],[1100,26],[1184,14],[1270,2],[1350,-40],[1440,-22],[1512,-92],[1584,-30],[1654,-100],[1724,-42],[1792,-92]];
+const VOLC=[1172,-112];
+function mapZones2(x,z){
+  const sw=smst((x-430)/100)*(1-smst((x-880)/90)),r=Math.hypot(x-VOLC[0],z-VOLC[1]);
+  return[1-smst((x-430)/100),sw,Math.exp(-Math.pow(r/215,2)),smst((x-1400)/70)];
+}
+function mapH2(x,z){
+  const q=mapZones2(x,z),r=Math.hypot(x-VOLC[0],z-VOLC[1]);let h=7+vn(x*.02,z*.02)*7;
+  h+=q[0]*(4+vn(x*.011+7,z*.011)*22);                                                   // fern forest: soft hills
+  h-=q[1]*smst((z+215)/80)*(17+vn(x*.03,z*.03+5)*9);                                    // the swamp: a shallow lagoon open to the sea
+  if(q[1]>.01)for(let i=6;i<12;i++){const d=Math.hypot(x-MAP2N[i][0],z-MAP2N[i][1]);if(d<44)h=Math.max(h,lerp(h,3.5+vn(x*.08,z*.08)*2,smst((44-d)/24)));}   // mud banks under the stops
+  h+=232*Math.exp(-Math.pow(r/178,2))*(1-q[3]*.5)-84*Math.exp(-Math.pow(r/36,2))+smst((150-r)/150)*vn(x*.05,z*.05)*12;   // the fire mountain and its crater
+  h+=(smst((x-1452)/34)*44+smst((x-1602)/30)*44+smst((x-1742)/26)*44)*smst((z+330)/60);   // nest cliffs: three sandstone steps
+  h-=smst((z-70)/150)*64;h-=smst((-40-x)/160)*64;
+  return lerp(h,-56,Math.max(smst((-z-320)/130),smst((x-1880)/170)));
+}
+/* a long-neck: s size, spots and belly as on Rori and her mama; it looks along +x */
+function dinoGeo(body,spot,belly,lash){
+  const g=[part(sph(14,10),body,M(0,17,0,13,8.6,8)),part(sph(12,8),belly,M(.5,14.6,0,11.6,6.6,7.1)),part(new T3.ConeGeometry(4.6,24,9),body,M(-20,15.5,0,1,1,1,0,0,Math.PI/2+.12))];
+  for(const sx of[-6.5,7])for(const sz of[-4.6,4.6])g.push(part(cyl(2.5,3,12,8),body,M(sx,6,sz)),part(cyl(3.1,3.1,1.6,8),belly,M(sx,.8,sz)));
+  for(let k=0;k<7;k++)g.push(part(sph(9,7),body,M(9.5+k*2.5+k*k*.12,21+k*4.8,0,4.6-k*.28,4.8,4.4-k*.28)));
+  g.push(part(sph(10,8),body,M(29.5,52,0,6,4.3,4.4)),part(sph(8,6),belly,M(32,50.6,0,3.6,2.6,3.6)));
+  for(const sz of[-1,1])g.push(part(sph(7,6),'#2a2030',M(30.5,53.6,sz*3.5,1.35,1.5,1)),part(sph(5,4),'#ffffff',M(31,54.2,sz*4.2,.42,.42,.3)));
+  if(lash)for(const sz of[-1,1])for(let k=0;k<3;k++)g.push(part(cyl(.14,.22,2,4),'#2a2030',M(29.4+k*.9,55.6,sz*3.9,1,1,1,sz*.5,0,.5-k*.4)));
+  for(const sp of[[-6,24.6,2.5,2.6],[2,25.3,-2,2.1],[-1,24.4,5,1.5],[7,23.8,3,1.7],[-11,22.6,-3,1.9],[5,23.2,-5.2,1.3],[14,31,0,1.2],[18,39,0,1]])g.push(part(sph(7,5),spot,M(sp[0],sp[1],sp[2],sp[3],sp[3]*.5,sp[3])));
+  return merge(g);
+}
+function buildMap2(){
+  const sc=MAP.scene=new T3.Scene();MAP.cam=new T3.PerspectiveCamera(38,1,5,7000);MAP.F=V3(0,0,0);
+  MAP.bg=new T3.Color();sc.background=MAP.bg;sc.fog=new T3.Fog(0x9fd4ee,900,3200);
+  sc.add(new T3.HemisphereLight(0xe6f4ff,0x9a8a70,.9));
+  const sn=MAP.sun=new T3.DirectionalLight(0xfff2dc,1.3);sn.castShadow=true;sn.shadow.mapSize.set(2048,2048);sn.shadow.bias=-.001;sn.shadow.normalBias=1.5;
+  {const c=sn.shadow.camera;c.left=-460;c.right=460;c.top=460;c.bottom=-460;c.near=10;c.far=2600;}sc.add(sn);sc.add(sn.target);
+  const mm=new T3.MeshStandardMaterial({vertexColors:true,roughness:.85}),fm=new T3.MeshStandardMaterial({vertexColors:true,roughness:.95,flatShading:true});
+  const add=(geo,mat,x,y,zz,s,ry,sh)=>{const m=new T3.Mesh(geo,mat||mm);m.position.set(x,y,zz);m.scale.setScalar(s||1);m.rotation.y=ry||0;m.castShadow=sh!==0;m.receiveShadow=true;sc.add(m);return m;};
+  const inst=(geo,list,mat)=>{if(!list.length)return null;const m=new T3.InstancedMesh(geo,mat||mm,list.length),o=new T3.Object3D();list.forEach((d,i)=>{o.position.set(d[0],d[1],d[2]);o.rotation.set(0,d[4]||0,0);o.scale.setScalar(d[3]||1);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.castShadow=m.receiveShadow=true;m.frustumCulled=false;sc.add(m);return m;};
+  const PI=Math.PI,VX=VOLC[0],VZ=VOLC[1];
+  // the land
+  {const xs=[],zs=[];for(let x=-300;x<=2100;x+=10)xs.push(x);for(let zz=-480;zz<=320;zz+=10)zs.push(zz);
+    const nx=xs.length,nz=zs.length,p=new Float32Array(nx*nz*3),c=new Float32Array(nx*nz*3),ix=[],col=new T3.Color();
+    const C={sand:lin('#f2dfa4'),wet:lin('#cdbf88'),bed:lin('#7fc4b8'),f1:lin('#4f9a44'),f2:lin('#2f7436'),f3:lin('#8fca52'),mud:lin('#8a8f4e'),m2:lin('#5f6e3a'),sbed:lin('#566f3c'),
+      bas:lin('#54464a'),ash:lin('#7a6c6c'),burn:lin('#33282c'),lava:lin('#ff7a1e'),st:lin('#e6bd7c'),st2:lin('#c9945a'),st3:lin('#f2d79c'),top:lin('#b9c46a')};
+    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=xs[i],zz=zs[j],h=mapH2(x,zz),q=mapZones2(x,zz),o=(j*nx+i)*3,r=Math.hypot(x-VX,zz-VZ);p[o]=x;p[o+1]=h;p[o+2]=zz;
+      const gr=clamp(1-q[1]-q[2]*1.25-q[3],0,1);
+      col.copy(C.sand).lerp(C.f1,gr).lerp(C.f2,vn(x*.03,zz*.03)*gr*.9).lerp(C.f3,smst(vn(x*.011+3,zz*.011)*2.4-1.1)*gr*.6);
+      col.lerp(C.mud,q[1]*.95).lerp(C.m2,q[1]*vn(x*.04+2,zz*.04)*.8);
+      col.lerp(vn(x*.02,zz*.06)>.5?C.st:C.st2,q[3]).lerp(C.st3,q[3]*vn(x*.05+9,zz*.05)*.5);
+      {const fl=q[3]*smst((vn(x*.012,zz*.012+8)-.42)*6);col.lerp(C.top,fl*.45);}
+      {const k=clamp(q[2]*1.5,0,1);col.lerp(C.bas,k).lerp(C.ash,k*vn(x*.03+5,zz*.03)*.7).lerp(C.burn,k*smst((h-150)/60));
+        const a=Math.atan2(zz-VZ,x-VX),str=Math.pow(Math.max(0,Math.sin(a*3+vn(r*.02,a)*2.4)),10)*smst((r-30)/20)*smst((165-r)/70);col.lerp(C.lava,Math.max(str,smst((34-r)/10))*.95);}
+      if(h<3&&q[1]<.5)col.lerp(C.wet,clamp((3-h)/5,0,1)).lerp(C.bed,clamp(-h/45,0,.8));
+      if(h<1.5&&q[1]>=.5)col.lerp(C.sbed,clamp((1.5-h)/6,0,.9));
+      c[o]=col.r;c[o+1]=col.g;c[o+2]=col.b;}
+    for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,d=a+nx,e=d+1;ix.push(a,d,b,b,d,e);}
+    const g=new T3.BufferGeometry();g.setAttribute('position',new T3.BufferAttribute(p,3));g.setAttribute('color',new T3.BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
+    const tm=mapLandMat(),m=new T3.Mesh(g,tm);m.receiveShadow=true;sc.add(m);
+    mapCloudShade(tm);
+    /* the lagoon of the swamp is murky green, with duckweed drifting on it */
+    mapWater(sc,' {float sw=smoothstep(440.,505.,vW.x)*smoothstep(940.,880.,vW.x)*smoothstep(88.,48.,vW.z)*smoothstep(-300.,-240.,vW.z);foam*=1.-sw*.6;vec3 mk=mix(vec3(.5,.62,.3),vec3(.2,.36,.2),k)+.07*(n-.75);mk=mix(mk,vec3(.56,.74,.3),smoothstep(.62,.7,vnoise(vW.xz*.11+vec2(uT*.03,0.)))*.55);col=mix(col,mk,sw);}');}
+  // names of the four worlds
+  for(const q of[[200,92,-168],[660,72,-160],[VX,330,VZ],[1640,262,-150]]){const cv2=document.createElement('canvas');cv2.width=512;cv2.height=128;const tx=new T3.CanvasTexture(cv2);tx.encoding=T3.sRGBEncoding;
+    const sp=new T3.Sprite(new T3.SpriteMaterial({map:tx,depthTest:false,transparent:true,fog:false}));sp.position.set(q[0],q[1],q[2]);sp.renderOrder=6;sc.add(sp);MAP.ban.push({sp,cv:cv2,tx});}
+  // the stops
+  for(const q of MAP2N)MAP.pts.push(V3(q[0],mapH2(q[0],q[1])+3,q[1]));
+  const ng=new T3.CylinderGeometry(11,12.5,4,22);
+  MAP.pts.forEach(p=>{const m=new T3.Mesh(ng,new T3.MeshStandardMaterial({roughness:.5}));m.position.copy(p).y-=1.5;m.castShadow=m.receiveShadow=true;sc.add(m);
+    const cv2=document.createElement('canvas');cv2.width=cv2.height=128;const tx=new T3.CanvasTexture(cv2);tx.encoding=T3.sRGBEncoding;
+    const sp=new T3.Sprite(new T3.SpriteMaterial({map:tx,depthTest:false,transparent:true,fog:false}));sp.scale.set(36,36,1);sp.position.set(p.x,p.y+21,p.z);sp.renderOrder=5;sc.add(sp);
+    MAP.nodes.push({m,sp,cv:cv2,tx});});
+  {const dots=[];for(let i=0;i<NLV-1;i++){const a=MAP.pts[i],b=MAP.pts[i+1],n=Math.max(4,Math.round(Math.hypot(b.x-a.x,b.z-a.z)/15));for(let k=1;k<n;k++){const t=k/n,x=lerp(a.x,b.x,t),zz=lerp(a.z,b.z,t);dots.push([x,Math.max(mapH2(x,zz)+1.6,lerp(a.y,b.y,t)-2,1.2),zz,1]);}}
+    mapDots(inst(new T3.SphereGeometry(2.3,8,6),dots,new T3.MeshStandardMaterial({color:0xfff6e0,roughness:.6})));}
+  // plants: tree ferns, cycads and horsetails, swamp trees, burnt trunks
+  const frond=(col,len,w,drop,n,y,r0)=>{const o=[];for(let k=0;k<n;k++){const a=k/n*TAU+r0;o.push(part(sph(7,5),col,new T3.Matrix4().makeRotationY(-a).multiply(M(len*.52,y-drop*len*.26,0,len*.56,.55,w,0,0,-drop))));}return o;};
+  const G={
+    fern:merge([shade(cyl(1.5,2.3,26,7),'#5a4030','#8a6a44',M(0,13,0))].concat(frond('#3f9a3c',17,3.4,.42,8,26,0),frond('#62bd4a',11,2.6,.05,6,27.5,.4),[part(sph(7,5),'#7fd35a',M(0,27.5,0,2.4,1.6,2.4))])),
+    cycad:merge([shade(cyl(3.2,4,9,8),'#6a4c34','#9a7a50',M(0,4.5,0))].concat(frond('#2f8a40',13,2.6,.5,9,9,0),frond('#58b04a',8,2,.1,6,10.5,.3),[part(new T3.ConeGeometry(1.8,5,7),'#e8a04a',M(0,11.5,0))])),
+    horse:merge([0,1,2,3,4].map(k=>part(cyl(1.1-k*.12,1.25-k*.12,7,6),k%2?'#5fae52':'#3f8f48',M(0,3.5+k*7,0))).concat([1,2,3,4].flatMap(k=>frond('#7cc85a',5.5-k*.6,.7,.1,7,k*7,k)))),
+    swampT:merge([shade(cyl(2,3.4,22,7),'#4a3e30','#74644a',M(0,11,0)),part(blobGeo(11,8,6,3,.35),'#4c7a3c',M(0,25,0,1.25,.7,1.25)),part(blobGeo(8,8,6,7,.35),'#6a9648',M(4,29,2,1.1,.6,1.1))].concat([0,1,2,3,4].map(k=>{const a=k*1.26;return part(cyl(.7,1.1,12,5),'#4a3e30',M(Math.cos(a)*4.2,3,Math.sin(a)*4.2,1,1,1,Math.sin(a)*.6,0,-Math.cos(a)*.6));}),[0,1,2,3,4,5].map(k=>{const a=k*1.05+.4;return part(cyl(.25,.25,9,4),'#8fb060',M(Math.cos(a)*9,18.5,Math.sin(a)*9));}))),
+    burnt:merge([shade(cyl(.9,2.2,20,6),'#1e1a1c','#4a4044',M(0,10,0,1,1,1,0,0,.08)),part(cyl(.4,.8,9,5),'#2a2426',M(3.4,15,0,1,1,1,0,0,-.9)),part(cyl(.3,.7,7,5),'#2a2426',M(-2.6,11,1,1,1,1,.3,0,.8))]),
+    spire:shade(new T3.ConeGeometry(7,26,6),'#3a3034','#8a7a78',M(0,12,0)),
+    pad:merge([part(cyl(5,5,.5,12),'#4f9a44'),part(cyl(3.4,3.4,.56,10),'#6cb84e'),part(sph(6,4),'#ff9ab8',M(1.6,1.1,-1,1.5,1,1.5)),part(sph(5,4),'#ffe27a',M(1.6,1.8,-1,.6,.5,.6))]),
+    reed:merge([0,1,2,3].flatMap(k=>[part(cyl(.22,.3,12+k*2,4),'#6a8a3c',M(k*1.6-2.4,6+k,Math.sin(k*2)*1.6,1,1,1,0,0,(k-1.5)*.08)),part(cyl(.75,.75,3.6,6),'#6a4630',M(k*1.6-2.4+(k-1.5)*-.9,12.4+k*2,Math.sin(k*2)*1.6))])),
+    rib:merge([-2,-1,0,1,2].flatMap(k=>[part(new T3.TorusGeometry(9-Math.abs(k)*1.2,.9,6,12,PI),'#f6efdc',M(k*5.5,0,0,1,1.15,1,0,PI/2,0))]).concat([part(cyl(1.1,1.1,30,6),'#f6efdc',M(0,10.2-0,0,1,1,1,0,0,PI/2))])),
+    nest:merge([part(new T3.TorusGeometry(7.5,3,7,14),'#a8783e',M(0,2.6,0,1,1,.9,PI/2,0,0)),part(new T3.TorusGeometry(6.8,2,6,12),'#c99a52',M(0,4.2,0,1,1,.8,PI/2,0,.5)),part(cyl(7,7,1.4,12),'#8a5e30',M(0,1.2,0))].concat([[-2.6,0],[2.6,.6],[0,-2.8]].map((e,k)=>part(sph(8,7),k===1?'#fff4d6':'#f4ecd2',M(e[0],5.2,e[1],2.5,3.3,2.5,0,0,(k-1)*.25))),[[-2.6,6.2,.9],[3.2,5.2,1],[.4,6.6,-2.8]].map(e=>part(sph(5,4),'#3fa878',M(e[0],e[1],e[2],.7,.5,.7)))))
+  };
+  rs=7171;const L={fern:[],cycad:[],horse:[],swampT:[],burnt:[],spire:[],pad:[],reed:[],palm:[],rock:[],drock:[],cloud:[],fl1:[],fl2:[],fl3:[],egg:[],compy:[]};
+  const clear=(x,zz,d)=>MAP.pts.every(p=>Math.hypot(p.x-x,p.z-zz)>(d||22));
+  for(let i=0;i<620;i++){const x=-240+rnd()*2300,zz=-440+rnd()*640,h=mapH2(x,zz),q=mapZones2(x,zz),r=Math.hypot(x-VX,zz-VZ),at=(k,s,dy)=>L[k].push([x,h+(dy||0)-.5,zz,s,rnd()*6]);if(!clear(x,zz))continue;
+    if(q[1]>.5&&zz<60){if(h<-1.5){if(rnd()<.5)L.pad.push([x,.5,zz,.7+rnd()*.7,rnd()*6]);else if(h>-9&&rnd()<.6)at('reed',.8+rnd()*.5,1);}else if(h>.5&&rnd()<.75)at(rnd()<.6?'swampT':'horse',.5+rnd()*.4);continue;}
+    if(h<4)continue;
+    if(q[2]>.3){if(r<52)continue;if(q[2]>.55){if(rnd()<.3)at(rnd()<.55?'spire':'drock',.5+rnd()*.7);}else if(rnd()<.5)at(rnd()<.6?'burnt':'drock',.5+rnd()*.5);continue;}
+    if(q[3]>.5){if(rnd()<.2)at(rnd()<.6?'cycad':'rock',.7+rnd()*.6);continue;}
+    if(q[0]>.4){at(rnd()<.52?'fern':rnd()<.5?'cycad':rnd()<.7?'horse':'palm',.5+rnd()*.45);continue;}
+    if(rnd()<.4)at(rnd()<.5?'cycad':'rock',.5+rnd()*.5);
+  }
+  for(const k of['fern','cycad','horse','swampT','burnt','pad','reed'])inst(G[k],L[k]);
+  inst(G.spire,L.spire,fm);inst(TREE.palm.g(),L.palm);
+  inst(shade(blobGeo(6,7,5,3,.7),'#8a8478','#c8c0b0'),L.rock,fm);inst(shade(blobGeo(6,7,5,5,.7),'#2e2628','#6a5c5e'),L.drock,fm);
+  // flowers in the forest, and little runners that hop now and then
+  for(let i=0;i<520;i++){const x=-200+rnd()*700,zz=-400+rnd()*520,h=mapH2(x,zz),q=mapZones2(x,zz);if(h<3||q[0]<.5)continue;L[rnd()<.34?'fl1':rnd()<.5?'fl2':'fl3'].push([x,h+1.2,zz,.7+rnd()*.8,rnd()*6]);if(rnd()<.045&&clear(x,zz))L.compy.push([x,h,zz,.8+rnd()*.4,rnd()*6]);}
+  {const dot=c=>part(sph(6,4),c,M(0,0,0,1.6,1.1,1.6));inst(dot('#ff9ab8'),L.fl1);inst(dot('#ffe27a'),L.fl2);inst(dot('#ffffff'),L.fl3);
+    MX.sheep=inst(merge([part(sph(8,6),'#f0a04a',M(0,6,0,4.4,3,2.6)),part(sph(7,5),'#f0a04a',M(4.6,9.6,0,2.2,2,1.8)),part(cyl(.5,1.2,4,5),'#f0a04a',M(2.6,8,0,1,1,1,0,0,-.7)),part(new T3.ConeGeometry(1.5,8,6),'#f0a04a',M(-6.4,6.4,0,1,1,1,0,0,PI/2-.2)),part(cyl(.6,.6,4,5),'#c97a32',M(-.6,2,1.4)),part(cyl(.6,.6,4,5),'#c97a32',M(-.6,2,-1.4)),part(sph(5,4),'#2a2030',M(5.4,10.2,1.5,.5,.55,.4)),part(sph(5,4),'#2a2030',M(5.4,10.2,-1.5,.5,.55,.4)),part(sph(6,4),'#fff4d6',M(.4,4.8,0,3.4,1.8,2.2))]),L.compy);}
+  // the big animals: long-necks in the forest and at the lagoon, a three-horn, bones on the cliffs
+  const DG=dinoGeo('#7fd6a0','#3fa878','#fff4d6',1),dino=(x,zz,s,ry,geo)=>add(geo||DG,mm,x,mapH2(x,zz)-.5*s,zz,s,ry);
+  dino(150,-235,1.25,-.5);dino(350,-150,.9,2.5,dinoGeo('#9ad27a','#5aa04c','#fff4d6'));dino(610,-212,1.05,-1.2,dinoGeo('#8ccfc0','#4a9a94','#fff4d6'));
+  {const tri=merge([part(sph(12,9),'#d9905a',M(0,10,0,13,7.4,8)),part(sph(10,7),'#f2dcae',M(1,7.6,0,11,5,6.8)),part(new T3.ConeGeometry(4,16,8),'#d9905a',M(-17,9.5,0,1,1,1,0,0,PI/2+.15)),part(sph(10,8),'#d9905a',M(15,10.5,0,7,5.2,5.4)),part(cyl(9.5,9.5,1.6,14),'#f0b070',M(10.5,14,0,1,1,1,0,0,PI/2-.5)),part(cyl(7,7,1.8,12),'#e8604a',M(10.9,14.2,0,1,1,1,0,0,PI/2-.5)),
+      part(new T3.ConeGeometry(1.2,9,6),'#fff6e0',M(17,18.6,3,1,1,1,0,0,-.7)),part(new T3.ConeGeometry(1.2,9,6),'#fff6e0',M(17,18.6,-3,1,1,1,0,0,-.7)),part(new T3.ConeGeometry(1.1,4.5,6),'#fff6e0',M(21.6,12.6,0,1,1,1,0,0,-.5)),part(sph(6,5),'#2a2030',M(19,12.6,4.1,1,1.1,.7)),part(sph(6,5),'#2a2030',M(19,12.6,-4.1,1,1.1,.7))].concat([[-7,4.4],[-7,-4.4],[7,4.4],[7,-4.4]].map(e=>part(cyl(2.6,3,8,7),'#c47c48',M(e[0],4,e[1])))));
+    add(tri,mm,268,mapH2(268,-150)-.5,-150,.8,.7);add(tri,mm,1566,mapH2(1566,-172)-.5,-172,.75,-2.4);}
+  for(const q of[[1500,24,.8,.4],[1672,-22,1,-.6],[1608,-196,.9,2.2]])add(G.rib,fm,q[0],mapH2(q[0],q[1])+.5,q[1],q[2],q[3]);
+  for(const q of[[1552,-126,.9],[1690,-164,1],[1742,14,.8]])add(G.nest,mm,q[0],mapH2(q[0],q[1])-.2,q[1],q[2],q[0]);
+  // the Buds' rocket on the west beach; Mama and her big nest at the last stop
+  {const gp=goalParts('rocket'),x=-22,zz=64,y=mapH2(x,zz)-1;add(merge(gp.g),mm,x,y,zz,.5,.4);add(merge(gp.l),glowMat,x,y,zz,.5,.4,0);}
+  {const p=MAP.pts[23];add(G.nest,mm,p.x+22,mapH2(p.x+22,p.z-34)-.4,p.z-34,2.3,.3);add(DG,mm,p.x+4,mapH2(p.x+4,p.z-84)-1,p.z-84,1.75,-1.2);}
+  // three swimmers out at sea (they bob with the waves)
+  MX.b0=sc.children.length;
+  {const sg=merge([part(sph(10,7),'#5fa8c8',M(0,-1,0,11,4,6)),part(sph(8,6),'#5fa8c8',M(-12,-1.5,0,5,2.4,3.4))].concat([0,1,2,3,4].map(k=>part(sph(8,6),'#5fa8c8',M(9+k*2,2+k*3.6,0,3.3-k*.25,3.6,3.1-k*.25))),[part(sph(9,7),'#5fa8c8',M(20.5,18.4,0,4.6,3.2,3.2)),part(sph(6,5),'#2a2030',M(22.2,19.6,2.6,.9,1,.6)),part(sph(6,5),'#2a2030',M(22.2,19.6,-2.6,.9,1,.6)),part(sph(7,5),'#cfeef6',M(22.6,17.2,0,2.6,1.4,2.6))]));
+    for(const q of[[300,190,.3],[900,214,-.5],[1420,160,2.6]])add(sg,mm,q[0],-1,q[1],1,q[2]);}
+  // the crater: a pool of lava that glows through the smoke, and three flyers that circle the mountain
+  {const y=mapH2(VX,VZ)+13,lm=new T3.MeshBasicMaterial({color:0xffa23a});const m=new T3.Mesh(new T3.CircleGeometry(31,20),lm);m.rotation.x=-PI/2;m.position.set(VX,y,VZ);sc.add(m);MX.lava=m;
+    const g2=new T3.Mesh(new T3.CircleGeometry(17,16),new T3.MeshBasicMaterial({color:0xffe27a}));g2.rotation.x=-PI/2;g2.position.set(VX+3,y+.4,VZ-2);sc.add(g2);MX.lava2=g2;
+    const pl=new T3.PointLight(0xff7a2a,1.1,330,1.6);pl.position.set(VX,y+36,VZ);sc.add(pl);MX.lavaL=pl;}
+  {const wing=sd=>part(new T3.ConeGeometry(7,26,3),'#c98a5a',M(-1,0,sd*13,1,1,.12,sd*PI/2,0,0)),bd=merge([part(sph(8,6),'#d9a06a',M(0,0,0,7,2.6,2.8)),part(sph(7,5),'#d9a06a',M(8,1.6,0,3.4,2.4,2.2)),part(new T3.ConeGeometry(1.3,9,6),'#ffe27a',M(14.6,1.2,0,1,1,1,0,0,-PI/2)),part(new T3.ConeGeometry(1.4,7,5),'#e8604a',M(4.6,3.6,0,1,1,1,0,0,PI/2+.5))]);
+    MX.pt=[];for(let i=0;i<3;i++){const g=new T3.Group(),b=new T3.Mesh(bd,mm),wl=new T3.Mesh(wing(-1),mm),wr=new T3.Mesh(wing(1),mm);b.castShadow=wl.castShadow=wr.castShadow=true;g.add(b,wl,wr);g.scale.setScalar(1.05-i*.12);sc.add(g);MX.pt.push({g,wl,wr});}}
+  // clouds, and stars that stay dark in the daytime (the frame code expects them)
+  {const cg=merge([part(blobGeo(16,8,6,1,.3),'#ffffff',M(0,0,0,1.4,.7,1)),part(blobGeo(12,8,6,4,.3),'#ffffff',M(18,-2,3,1.2,.7,1)),part(blobGeo(11,8,6,7,.3),'#f4f8ff',M(-17,-3,-2,1.2,.6,1))]);
+    for(let i=0;i<26;i++)L.cloud.push([-300+rnd()*2400,300+rnd()*130,-430+rnd()*330,1+rnd()*1.6,rnd()*6]);
+    MX.cloud=inst(cg,L.cloud,new T3.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,transparent:true,opacity:.92}));}
+  {const g=new T3.BufferGeometry();g.setAttribute('position',new T3.BufferAttribute(new Float32Array(3),3));const st=new T3.Points(g,new T3.PointsMaterial({transparent:true,opacity:0}));st.visible=false;sc.add(st);MAP.stars=st;}
+  // the bud that marks where you are, Rori who trots along beside it, and the ring around the chosen level
+  {const g=MAP.bud=new T3.Group();for(const q of[[BG.body,0,0,0],[BG.eyes,0,11,6.45],[BG.sprout,0,17.3,0],[BG.foot,-3.4,1.8,1],[BG.foot,3.4,1.8,1],[BG.arm,-7.5,8.2,1.5],[BG.arm,7.5,8.2,1.5]]){const m=new T3.Mesh(q[0],budMat);m.position.set(q[1],q[2],q[3]);m.castShadow=true;g.add(m);}g.scale.setScalar(.95);sc.add(g);}
+  {const rg=merge([dinoGeo('#7fd6a0','#3fa878','#fff4d6').applyMatrix4(M(0,0,0,1,1,1,0,-PI/2,0)),part(new T3.SphereGeometry(1,10,6,0,TAU,0,PI*.48),'#ffffff',M(0,55.4,30,5.2,4.6,4.6)),part(new T3.ConeGeometry(1.5,3,4),'#ffffff',M(-3,55.6,31.5,1,1,1,PI,0,0)),part(new T3.ConeGeometry(1.5,3,4),'#ffffff',M(3,55.6,28.5,1,1,1,PI,0,0)),part(new T3.ConeGeometry(1.5,3,4),'#ffffff',M(2.6,55.6,33,1,1,1,PI,0,0))]);
+    const m=MX.rori=new T3.Mesh(rg,mm);m.castShadow=true;m.scale.setScalar(.4);sc.add(m);}
+  MAP.ring=new T3.Mesh(new T3.TorusGeometry(15.5,1.5,8,36),new T3.MeshBasicMaterial({color:0xffffff,fog:false}));MAP.ring.rotation.x=-PI/2;sc.add(MAP.ring);
+  mapExtras(sc);
+}
+/* what moves on Dinosaur Island only: the flyers round the mountain, the lava, Rori beside the Bud */
+function mapLive2(t,dt){
+  const life=lab('mapLife')&&!RMQ.matches,b=MAP.bud,r=MX.rori;
+  for(let i=0;i<MX.pt.length;i++){const p=MX.pt[i],a=(life?t:0)*(.23+i*.05)+i*2.1,R=150+i*46,fl=Math.sin((life?t:0)*(3.2+i*.5)+i)*.5;
+    p.g.position.set(VOLC[0]+Math.cos(a)*R,286+i*26+Math.sin(a*2+i)*14,VOLC[1]+Math.sin(a)*R*.72);p.g.rotation.set(0,-a-Math.PI/2,0);p.g.rotateX(-.3);p.wl.rotation.x=fl;p.wr.rotation.x=-fl;}
+  {const k=life?.5+.5*Math.sin(t*1.7):.5;MX.lava.material.color.setRGB(1,.5+.14*k,.14+.1*k);MX.lava2.scale.setScalar(.82+.26*k);MX.lavaL.intensity=.9+.5*k;}
+  /* Rori keeps to the Bud's side, half a hop behind */
+  {const ry=b.rotation.y,s=Math.sin(ry),c=Math.cos(ry),x=b.position.x-c*16+s*4,zz=b.position.z+s*16+c*4,m=MX.bmove;
+    r.position.set(x,Math.max(mapH2(x,zz)+.4,b.position.y-9,-1)+Math.abs(Math.sin(t*3.2+.9+(MX.bp||0)*Math.PI*3*m))*(3+4*m),zz);r.rotation.y=ry+Math.sin(t*1.3)*.25*(1-m);}
+}
 function buildMap(){
+  if(STORY){buildMap2();return;}
   const sc=MAP.scene=new T3.Scene();MAP.cam=new T3.PerspectiveCamera(38,1,5,7000);MAP.F=V3(0,0,0);
   MAP.bg=new T3.Color();sc.background=MAP.bg;sc.fog=new T3.Fog(0x9fd4ee,900,3200);
   sc.add(new T3.HemisphereLight(0xe6f4ff,0x9a8a70,.9));
@@ -3386,39 +3582,10 @@ function buildMap(){
       c[o]=col.r;c[o+1]=col.g;c[o+2]=col.b;}
     for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,d=a+nx,e=d+1;ix.push(a,d,b,b,d,e);}
     const g=new T3.BufferGeometry();g.setAttribute('position',new T3.BufferAttribute(p,3));g.setAttribute('color',new T3.BufferAttribute(c,3));g.setIndex(ix);g.computeVertexNormals();
-    const tm=new T3.MeshStandardMaterial({vertexColors:true,roughness:.93});
-    bumpInject(tm,'',['float n1=fbm3(vWp.xz*.05),n2=vnoise(vWp.xz*.45),n3=vnoise(vWp.xz*1.9);',
-      'float stp=smoothstep(.9,.62,vNo.y);',
-      'float rip=sin(vWp.x*.6+vWp.z*.28+n1*7.)*.5+.5;',
-      'float bd=fract(vWp.y*.11+n1*2.5),led=smoothstep(0.,.18,bd);',
-      'float warm=smoothstep(.0,.16,diffuseColor.r-diffuseColor.b)*smoothstep(.02,.1,diffuseColor.r-diffuseColor.g+.06);',
-      'vec3 c0=diffuseColor.rgb*(.72+.46*n1)*(.86+.28*n2)*(.92+.16*n3);',
-      'c0*=mix(1.,.86+.14*rip,(1.-stp)*warm);',
-      'c0=mix(c0,c0*(.74+.26*led),stp);',
-      'float tuft=smoothstep(.62,.8,vnoise(vWp.xz*.9+11.))*(1.-warm)*(1.-stp);c0*=1.-tuft*.22;',
-      'if(vWp.y<0.){float ca=vnoise(vWp.xz*.22+3.)*vnoise(vWp.xz*.31-5.);c0+=vec3(.2,.34,.3)*smoothstep(.2,.4,ca)*.5;}',
-      'diffuseColor.rgb=c0;tH=n1*2.2+n2*.6+n3*.25+rip*.4*(1.-stp)*warm+led*stp*1.3+tuft*.5;'].join(''),1.5,false);
+    const tm=mapLandMat();
     const m=new T3.Mesh(g,tm);m.receiveShadow=true;sc.add(m);
     mapCloudShade(tm);
-    // the sea: depth comes from a small height map, so the shallows are pale, the deep is blue and foam follows the shore
-    const tw=256,th=96,dd=new Uint8Array(tw*th*4);
-    for(let j=0;j<th;j++)for(let i=0;i<tw;i++){const h=mapH(-300+i/(tw-1)*2400,-480+j/(th-1)*800),o=(j*tw+i)*4;dd[o]=clamp(-h/60,0,1)*255;dd[o+1]=dd[o+2]=0;dd[o+3]=255;}
-    const ht=new T3.DataTexture(dd,tw,th,T3.RGBAFormat);ht.magFilter=ht.minFilter=T3.LinearFilter;ht.needsUpdate=true;
-    const wm=MAP.wat=new T3.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{tH:{value:ht},uT:{value:0},uFog:{value:V3(0,0,0)},uFn:{value:900},uFf:{value:3200}},
-      vertexShader:'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-      fragmentShader:['uniform sampler2D tH;uniform float uT,uFn,uFf;uniform vec3 uFog;varying vec3 vW;',GLSL_NOISE,
-       'void main(){vec2 uv=clamp((vW.xz-vec2(-300.,-480.))/vec2(2400.,800.),0.,1.);float dp=texture2D(tH,uv).r*60.;',
-       ' if(vW.x<-300.||vW.x>2100.||vW.z>320.||vW.z<-480.)dp=46.;',
-       ' float n=vnoise(vW.xz*.07+vec2(uT*.22,uT*.1))+vnoise(vW.xz*.19-vec2(uT*.2,uT*.27))*.5;',
-       ' float k=smoothstep(0.,36.,dp);vec3 col=mix(vec3(.42,.9,.86),vec3(.07,.45,.78),k);col+=.09*(n-.75);',
-       ' float wv=sin(dp*1.1-uT*1.6+n*2.)*.5+.5;',
-       ' float foam=smoothstep(2.6,.4,dp+(n-.75)*2.)+smoothstep(.75,1.,wv)*smoothstep(9.,2.,dp)*.55;foam=clamp(foam,0.,1.);',
-       ' col=mix(col,vec3(1.),foam*.85);',
-       ' col+=pow(max(0.,vnoise(vW.xz*.55+vec2(uT*.5,-uT*.35))-.7)*3.3,2.)*.5;',
-       ' float a=max(max(mix(.4,.8,k),foam*.9),smoothstep(41.,45.5,dp));',
-       ' float d=length(cameraPosition-vW);col=mix(col,uFog,smoothstep(uFn,uFf,d));',
-       ' gl_FragColor=vec4(col,a);}'].join('\n')});
-    const w=new T3.Mesh(new T3.PlaneGeometry(12000,8000),wm);w.rotation.x=-Math.PI/2;w.position.set(900,0,0);w.renderOrder=2;sc.add(w);}
+    mapWater(sc,'');}
   // names of the five worlds, floating over them
   for(const q of[[170,95,-150],[570,70,-150],[980,110,-170],[1420,330,-110],[1860,790,-40]]){const cv2=document.createElement('canvas');cv2.width=512;cv2.height=128;const tx=new T3.CanvasTexture(cv2);tx.encoding=T3.sRGBEncoding;
     const sp=new T3.Sprite(new T3.SpriteMaterial({map:tx,depthTest:false,transparent:true,fog:false}));sp.position.set(q[0],q[1],q[2]);sp.renderOrder=6;sc.add(sp);MAP.ban.push({sp,cv:cv2,tx});}
@@ -3503,7 +3670,7 @@ function drawMapNodes(){
     if(open)for(let q=0;q<3;q++){g.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,r=k%2?6:14;g.lineTo(30+q*34+Math.cos(a)*r,107+Math.sin(a)*r);}g.closePath();g.fillStyle=q<st?'#ffc93c':'#f1e8d0';g.fill();g.lineWidth=3.5;g.stroke();}
     n.tx.needsUpdate=true;
   });
-  MAP.ban.forEach((b,i)=>{const g=b.cv.getContext('2d');g.clearRect(0,0,512,128);g.font='400 58px "Lilita One","Arial Rounded MT Bold",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#5a3524';g.strokeText(LT.w[i],256,66,490);g.fillStyle=['#ffe9a6','#bfefff','#ffd08a','#ffffff','#e0d8ff'][i];g.fillText(LT.w[i],256,66,490);b.tx.needsUpdate=true;});
+  MAP.ban.forEach((b,i)=>{const g=b.cv.getContext('2d');g.clearRect(0,0,512,128);g.font='400 58px "Lilita One","Arial Rounded MT Bold",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=12;g.strokeStyle='#5a3524';g.strokeText(LT.w[i],256,66,490);g.fillStyle=(STORY?['#c8f0a0','#d2e6a0','#ffc08a','#ffe9a6']:['#ffe9a6','#bfefff','#ffd08a','#ffffff','#e0d8ff'])[i];g.fillText(LT.w[i],256,66,490);b.tx.needsUpdate=true;});
   mapPaint();
 }
 function selectLevel(i,jump){
@@ -3515,9 +3682,17 @@ function selectLevel(i,jump){
   $('mPlay').disabled=!open;$('mPrev').style.visibility=i>0?'':'hidden';$('mNext').style.visibility=i<NLV-1?'':'hidden';
   mapSelected(i);
 }
+/* the way to the other story: on the map of The Journey Home a spotted egg (once The Dino Egg is open; it wiggles until it has been visited), on Dinosaur Island the Buddletop balloon */
+const STORY_SVG=['<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="57" rx="17" ry="3.5" fill="rgba(90,53,36,.25)"/><path d="M32 6c11 0 19 16 19 29 0 12-8 21-19 21s-19-9-19-21C13 22 21 6 32 6z" fill="#fff4d6" stroke="#5a3524" stroke-width="3.5"/><g fill="#3fa878"><ellipse cx="25" cy="23" rx="5" ry="4"/><ellipse cx="41" cy="31" rx="4.5" ry="5.5"/><ellipse cx="24" cy="42" rx="5.5" ry="4.5"/><ellipse cx="36" cy="47" rx="3.5" ry="3"/><ellipse cx="35" cy="14" rx="3" ry="2.5"/></g><path d="M22 14c3-4 6-5 8-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
+  '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c13 0 21 9 21 19 0 9-8 17-15 22H26C19 40 11 32 11 23 11 13 19 4 32 4z" fill="#ff7b6b" stroke="#5a3524" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 4c5 0 9 9 9 19 0 9-3 17-5 22h-8c-2-5-5-13-5-22 0-10 4-19 9-19z" fill="#ffc93c" stroke="#5a3524" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 45l1 7M38 45l-1 7" stroke="#5a3524" stroke-width="2.5" stroke-linecap="round"/><rect x="24" y="51" width="16" height="10" rx="2.5" fill="#c9a36a" stroke="#5a3524" stroke-width="3"/></svg>'];
+function mapStoryBtn(){
+  const b=$('mStory');if(!b.firstChild){b.innerHTML=STORY_SVG[STORY];b.setAttribute('aria-label',tr(STORY?83:82));
+    b.addEventListener('click',()=>{if(b.dataset.go)return;b.dataset.go=1;initAudio();sfx('ui');$('veil').classList.add('on');setTimeout(()=>switchStory(STORY?0:1),320);});}
+  b.hidden=!(STORY||story2Open());b.classList.toggle('new',!STORY&&!SAVE.seen2);
+}
 function openMap(i){
   if(!MAP.scene)buildMap();
-  mode='map';show('map');$('hud').hidden=true;drawMapNodes();selectLevel(i==null?curLevel():i,true);
+  mode='map';show('map');$('hud').hidden=true;mapStoryBtn();drawMapNodes();selectLevel(i==null?curLevel():i,true);
   const c=MAP.pts[curLevel()];MAP.bud.position.copy(c);
   mapOpened();
 }
@@ -3536,10 +3711,10 @@ function renderMap(t,dt){
   mapRubber(F,dt);
   if(!MX.cam){const e=1-Math.exp(-dt*8);MAP.zm+=(MAP.zt-MAP.zm)*e;MAP.rot+=(MAP.rt-MAP.rot)*e;}
   /* zoomed far out, the view drifts to the middle of the whole journey */
-  const zm=MAP.zm,ov=smst((zm-1.6)/3.4);F.x=lerp(F.x,930,ov);F.y=lerp(F.y,190,ov*.85);F.z=lerp(F.z,-40,ov);
+  const zm=MAP.zm,ov=smst((zm-1.6)/3.4);F.x=lerp(F.x,930,ov);F.y=lerp(F.y,STORY?70:190,ov*.85);F.z=lerp(F.z,STORY?-70:-40,ov);
   const fov=asp<1?54:38,d=255*Math.max(1,.95/asp)*zm;if(c.fov!==fov||c.aspect!==asp){c.fov=fov;c.aspect=asp;c.updateProjectionMatrix();}
   {const sr=Math.sin(MAP.rot),cr=Math.cos(MAP.rot),ox=d*.1+Math.sin(t*.25)*4;c.position.set(F.x+ox*cr+d*sr,Math.max(F.y,0)+d*.52,F.z-ox*sr+d*cr);}c.lookAt(F.x,Math.max(F.y,-10)+8,F.z);
-  const k=smst((F.y-120)/330)*(1-ov),fr=lerp(.56,.035,k),fg=lerp(.82,.05,k),fb=lerp(.95,.16,k),fk=Math.max(1,zm*.9);
+  const k=STORY?0:smst((F.y-120)/330)*(1-ov),fr=lerp(.56,.035,k),fg=lerp(.82,.05,k),fb=lerp(.95,.16,k),fk=Math.max(1,zm*.9);
   MAP.bg.setRGB(fr,fg,fb).convertSRGBToLinear();MAP.scene.fog.color.copy(MAP.bg);MAP.scene.fog.near=900*fk;MAP.scene.fog.far=3200*fk+400;MAP.stars.material.opacity=Math.max(k,ov*.0);
   {const u=MAP.wat.uniforms;u.uT.value=t;u.uFog.value.set(fr,fg,fb);u.uFn.value=900*fk;u.uFf.value=3200*fk+400;}
   {const S=460*Math.max(1,zm*.85),sc2=MAP.sun.shadow.camera;if(Math.abs(sc2.right-S)>25){sc2.left=-S;sc2.right=S;sc2.top=S;sc2.bottom=-S;sc2.updateProjectionMatrix();}}
@@ -3567,7 +3742,7 @@ function mapCloudShade(tm){
 }
 /* mapStops: the dots of the path know which leg they belong to, so finished legs can be painted gold */
 function mapDots(m){
-  const seg=[];for(let i=0;i<NLV-1;i++){const a=MAP.pts[i],b=MAP.pts[i+1],n=i===23||i===27?12:i>23?4:Math.max(4,Math.round(Math.hypot(b.x-a.x,b.z-a.z)/15));for(let k=1;k<n;k++)seg.push(i);}
+  const seg=[];for(let i=0;i<NLV-1;i++){const a=MAP.pts[i],b=MAP.pts[i+1],n=STORY?Math.max(4,Math.round(Math.hypot(b.x-a.x,b.z-a.z)/15)):i===23||i===27?12:i>23?4:Math.max(4,Math.round(Math.hypot(b.x-a.x,b.z-a.z)/15));for(let k=1;k<n;k++)seg.push(i);}
   if(!m||!m.isInstancedMesh||m.count!==seg.length)return;
   MX.dots=m;MX.dotSeg=seg;const c=new T3.Color(1,1,1);for(let i=0;i<m.count;i++)m.setColorAt(i,c);
 }
@@ -3590,7 +3765,7 @@ function mapExtras(sc){
     MX.spk=mk(16,20,false);MX.glint=mk(30,15,true);
     const gp=MX.glint.geometry.attributes.position.array;let n=0;for(let i=0;i<600&&n<30;i++){const x=-260+h2(i,71)*2100,zz=40+h2(i,113)*270;if(mapH(x,zz)<-14){gp[n*3]=x;gp[n*3+1]=1.2;gp[n*3+2]=zz;n++;}}MX.glint.geometry.setDrawRange(0,n);}
   // steam puffs over the rocket on the mountain
-  {const m=MX.smoke=new T3.InstancedMesh(part(blobGeo(1,7,5,2,.35),'#ffffff'),new T3.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,transparent:true,opacity:.9}),7);m.frustumCulled=false;m.visible=false;sc.add(m);MX.smokeY=mapH(1530,-80);}
+  {const m=MX.smoke=new T3.InstancedMesh(part(blobGeo(1,7,5,2,.35),'#ffffff'),new T3.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,transparent:true,opacity:.9}),7);m.frustumCulled=false;m.visible=false;sc.add(m);MX.smokeY=mapH(1530,-80);if(STORY){MX.smokeY=mapH2(VOLC[0],VOLC[1])+22;m.material.color.set(0x8f8890);}}
   // what moves: remember where it rests
   {const B=MX.base={boat:[],isl:[],sheep:[],cloud:[],nodeY:[],spY:[]},ch=sc.children;
     if(MX.b0>=0)for(let i=0;i<3;i++)B.boat.push(ch[MX.b0+i]);
@@ -3605,7 +3780,7 @@ function mapPaint(){
   const on=lab('mapStops');
   if(MX.dots){for(let i=0;i<MX.dots.count;i++)MX.dots.setColorAt(i,on&&SAVE.stars[MX.dotSeg[i]]>0?MX.cGold:MX.cWhite);MX.dots.instanceColor.needsUpdate=true;}
   if(MX.flags){for(let i=0;i<NLV;i++)MX.flags.setColorAt(i,SAVE.stars[i]>=3?MX.cSun:MX.cCoral);MX.flags.instanceColor.needsUpdate=true;}
-  if(lab('mapBanners'))MAP.ban.forEach((b,i)=>{mapBanner(b.cv.getContext('2d'),LT.w[i],['#ffe9a6','#bfefff','#ffd08a','#ffffff','#e0d8ff'][i]);b.tx.needsUpdate=true;});
+  if(lab('mapBanners'))MAP.ban.forEach((b,i)=>{mapBanner(b.cv.getContext('2d'),LT.w[i],(STORY?['#c8f0a0','#d2e6a0','#ffc08a','#ffe9a6']:['#ffe9a6','#bfefff','#ffd08a','#ffffff','#e0d8ff'])[i]);b.tx.needsUpdate=true;});
 }
 /* mapBanners: the world names on a paper ribbon */
 function mapBanner(g,txt,col){
@@ -3625,8 +3800,9 @@ function mapOpened(){
   if(!lab('mapStops'))return;
   /* a stop that opened since the last visit stays grey for a moment, then pops open with sparkles - once (SAVE.mapSeen remembers) */
   let hi=0;while(hi<NLV-1&&unlocked(hi+1))hi++;
-  if(SAVE.mapSeen==null||hi-SAVE.mapSeen!==1||RMQ.matches){if(SAVE.mapSeen!==hi){SAVE.mapSeen=hi;persist();}return;}
-  SAVE.mapSeen=hi;persist();MX.hold=hi;MX.unT=T+.9;drawMapNodes();
+  const ms=STORY?'mapSeen2':'mapSeen';
+  if(SAVE[ms]==null||hi-SAVE[ms]!==1||RMQ.matches){if(SAVE[ms]!==hi){SAVE[ms]=hi;persist();}return;}
+  SAVE[ms]=hi;persist();MX.hold=hi;MX.unT=T+.9;drawMapNodes();
 }
 /* mapCam: springs instead of plain easing (a slight overshoot); returns true when it has moved the camera values itself */
 function mapCamStep(dt){
@@ -3643,7 +3819,7 @@ function mapRubber(F,dt){
 }
 /* everything on the map that moves on its own; runs once a frame after the Bud and the ring have been placed, before the picture is drawn */
 function mapLive(t,dt){
-  const o=MX.o,B=MX.base,stops=lab('mapStops'),life=lab('mapLife')&&!RMQ.matches,isl=life?Math.sin(t*.7)*2.6:0;
+  const o=MX.o,B=MX.base,stops=lab('mapStops'),life=lab('mapLife')&&!RMQ.matches,isl=life&&!STORY?Math.sin(t*.7)*2.6:0;
   /* --- mapLife --- */
   MX.uCl.value.set(t*.011,t*.0045,life?1:0);
   if(life||MX.lifeOn){MX.lifeOn=life;
@@ -3655,7 +3831,7 @@ function mapLive(t,dt){
     if(MX.cloud){const m=MX.cloud;for(let i=0;i<m.count;i++){MX.m4.copy(B.cloud[i]);if(life){MX.m4.elements[12]+=Math.sin(t*.045+i*1.9)*46;MX.m4.elements[13]+=Math.sin(t*.3+i)*2.5;}m.setMatrixAt(i,MX.m4);}m.instanceMatrix.needsUpdate=true;}
     MX.smoke.visible=life;MX.glint.visible=life;
     if(life){
-      for(let i=0;i<7;i++){const ph=(t*.16+i/7)%1,s=Math.sin(ph*Math.PI)*(5+(i%3)*1.6);o.position.set(1542+ph*36+Math.sin(i*2.3+t*.4)*3,MX.smokeY+4+ph*50,-70-ph*8);o.rotation.set(0,i+t*.2,0);o.scale.setScalar(Math.max(.001,s));o.updateMatrix();MX.smoke.setMatrixAt(i,o.matrix);}
+      for(let i=0;i<7;i++){const ph=(t*.16+i/7)%1,s=Math.sin(ph*Math.PI)*(5+(i%3)*1.6);if(STORY)o.position.set(VOLC[0]+ph*70+Math.sin(i*2.3+t*.4)*8,MX.smokeY+ph*150,VOLC[1]-ph*20);else o.position.set(1542+ph*36+Math.sin(i*2.3+t*.4)*3,MX.smokeY+4+ph*50,-70-ph*8);o.rotation.set(0,i+t*.2,0);o.scale.setScalar(Math.max(.001,STORY?s*3.4:s));o.updateMatrix();MX.smoke.setMatrixAt(i,o.matrix);}
       MX.smoke.instanceMatrix.needsUpdate=true;
       const c=MX.glint.geometry.attributes.color,ca=c.array,n=MX.glint.geometry.drawRange.count;for(let i=0;i<n;i++){const v=Math.pow(Math.max(0,Math.sin(t*1.1+i*2.7)),9);ca[i*3]=v;ca[i*3+1]=v;ca[i*3+2]=v*.9;}c.needsUpdate=true;
     }
@@ -3669,7 +3845,7 @@ function mapLive(t,dt){
     const d=tg-MX.bp,ad=Math.abs(d);let dir=0;
     if(ad>.0005){const v=Math.max(2.3,ad*2.4)*dt;MX.bp=ad<=v?tg:MX.bp+Math.sign(d)*v;dir=Math.sign(d);MX.bmove=Math.min(1,MX.bmove+dt*9);}else MX.bmove=Math.max(0,MX.bmove-dt*4);
     const i=Math.min(NLV-2,Math.floor(MX.bp)),f=MX.bp-i,a=MAP.pts[i],c=MAP.pts[i+1],x=lerp(a.x,c.x,f),zz=lerp(a.z,c.z,f),m=MX.bmove,rest=1-m;
-    let y=i>=23?lerp(a.y,c.y,f)+Math.sin(f*Math.PI)*(i===23||i===27?34:5):Math.max(mapH(x,zz)+1.6,lerp(a.y,c.y,f)-2);
+    let y=!STORY&&i>=23?lerp(a.y,c.y,f)+Math.sin(f*Math.PI)*(i===23||i===27?34:5):Math.max(mapH(x,zz)+1.6,lerp(a.y,c.y,f)-2);
     y=Math.max(y,-1)+(MX.bp>NLV-2.5?isl:0);
     const hop=lerp(Math.abs(Math.sin(t*3.2))*7,Math.abs(Math.sin(MX.bp*Math.PI*3))*8,m);
     bud.position.set(x-19*rest,y-1.5*rest+hop,zz+7*rest);
@@ -3694,6 +3870,7 @@ function mapLive(t,dt){
       for(let j=0;j<16;j++){const a=j/16*TAU+j*.37,r=(14+(j%4)*9)*e;pa.array[j*3]=q.x+Math.cos(a)*r;pa.array[j*3+1]=Math.max(q.y,0)+8+e*(18+(j%5)*7)-pk*pk*6;pa.array[j*3+2]=q.z+Math.sin(a)*r;ca.array[j*3]=v;ca.array[j*3+1]=v*.9;ca.array[j*3+2]=v*.55;}
       pa.needsUpdate=ca.needsUpdate=true;}
   }else MX.spk.visible=false;
+  if(STORY)mapLive2(t,dt);
 }
 
 /* ---------- intro and ending movies ---------- */
