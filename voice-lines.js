@@ -14,6 +14,7 @@ const BUD = new Set([3, 7, 14, 20, 23, 27, 28, 29, 30, 36, 38, 46, 51, 55, 58]);
 const INV = new Set([26]);                        // spoken by the inventor
 const SKIP = new Set([15, 47]);                       // text on the signpost, not spoken
 const CARDS = { stop: 10, build: 11, dig: 12, bash: 13, float: 14, tramp: 67, jet: 68, run: 69, bomb: 70, bub: 71, climb: 72, swim: 78, glide: 79, mine: 80 };
+const SPOKEN = { en: { c_swim: ['Swim ring', 'bud'] }, de: { c_swim: ['Schwimmring', 'bud'] } };   // spoken in full; the card label is the short "Ring"
 const out = {};
 for (const l of LANGS) {
   const o = out[l] = {};
@@ -23,6 +24,7 @@ for (const l of LANGS) {
   LTXT2[l].o.forEach((t, i) => { o['d_o' + i] = [t, 'nar']; });
   LTXT2[l].e.forEach((t, i) => { o['d_e' + i] = [t, 'nar']; });
   for (const k in CARDS) o['c_' + k] = [TXT[l][CARDS[k]], 'bud'];
+  Object.assign(o, SPOKEN[l]);
 }
 fs.mkdirSync(path.join(__dirname, 'voice'), { recursive: true });
 fs.writeFileSync(path.join(__dirname, 'voice', 'lines.json'), JSON.stringify(out, null, 1));
