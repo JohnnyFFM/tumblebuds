@@ -3760,7 +3760,8 @@ function endGame(){
     [...$('eStars').children].forEach((s,i)=>{s.classList.remove('on');setTimeout(()=>s.classList.toggle('on',i<stars),250+i*280);});
     endDress(win,stars);
     if(win){SAVE.stars[LVL]=Math.max(SAVE.stars[LVL]||0,stars);persist();}
-    const nx=win&&LVL<NLV-1;$('bNext').hidden=!nx;$('bAgain').className=nx?'mbtn':'big';
+    const nx=win&&(LVL<NLV-1||!STORY);$('bNext').hidden=!nx;   /* after the last level of The Journey Home, Next leads on to The Dino Egg */
+    $('bAgain').className=nx?'mbtn':'big';
     $('end').hidden=false;$('hud').hidden=true;
     sfx(win?'win':'lose');if(win){const lv=LVL;setTimeout(()=>{if(mode==='end'&&LVL===lv)VO.say(VOP+'e'+lv);},1000);}
     if(win)for(let i=0;i<7;i++)setTimeout(()=>{flash=.12;burst(camX+vw/z*(.15+.7*Math.random()),camY+vh/z*(.15+.35*Math.random()),30,['#fff3a0','#ffd0e0','#b9f5ff','#fff'],'star',3.2,.02,80,5.5);},i*380);
@@ -4097,9 +4098,20 @@ function selectLevel(i,jump){
 /* the way to the other story: on the map of The Journey Home a spotted egg (once The Dino Egg is open; it wiggles until it has been visited), on Dinosaur Island the Buddletop balloon */
 const STORY_SVG=['<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="57" rx="17" ry="3.5" fill="rgba(90,53,36,.25)"/><path d="M32 6c11 0 19 16 19 29 0 12-8 21-19 21s-19-9-19-21C13 22 21 6 32 6z" fill="#fff4d6" stroke="#5a3524" stroke-width="3.5"/><g fill="#3fa878"><ellipse cx="25" cy="23" rx="5" ry="4"/><ellipse cx="41" cy="31" rx="4.5" ry="5.5"/><ellipse cx="24" cy="42" rx="5.5" ry="4.5"/><ellipse cx="36" cy="47" rx="3.5" ry="3"/><ellipse cx="35" cy="14" rx="3" ry="2.5"/></g><path d="M22 14c3-4 6-5 8-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>',
   '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4c13 0 21 9 21 19 0 9-8 17-15 22H26C19 40 11 32 11 23 11 13 19 4 32 4z" fill="#ff7b6b" stroke="#5a3524" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 4c5 0 9 9 9 19 0 9-3 17-5 22h-8c-2-5-5-13-5-22 0-10 4-19 9-19z" fill="#ffc93c" stroke="#5a3524" stroke-width="2.5" stroke-linejoin="round"/><path d="M26 45l1 7M38 45l-1 7" stroke="#5a3524" stroke-width="2.5" stroke-linecap="round"/><rect x="24" y="51" width="16" height="10" rx="2.5" fill="#c9a36a" stroke="#5a3524" stroke-width="3"/></svg>'];
+/* go to the other story (from the map button, or from "Next" after the last level of The Journey Home). The first visit to The Dino Egg shows its intro,
+   and shows it here, before the page loads again: the sound a tap has started keeps playing, while a freshly loaded page stays silent until it is touched.
+   The story is saved before the movie, so an app closed during it opens in The Dino Egg next time (and plays the intro from the logo). */
+function goStory(n){
+  if(goStory.on)return;goStory.on=1;initAudio();const v=$('veil');v.classList.add('on');
+  setTimeout(()=>{
+    if(!n||SAVE.seen2){switchStory(n);return;}
+    SAVE.story=1;persist();VO.stop();VO.pre(['m33','m34','m35','m36']);show(null);$('hud').hidden=true;v.classList.remove('on');
+    MOVIE.play('dintro',()=>{VO.stop();v.style.transition='none';v.classList.add('on');SAVE.seen2=1;switchStory(1);});
+  },320);
+}
 function mapStoryBtn(){
   const b=$('mStory');if(!b.firstChild){b.innerHTML=STORY_SVG[STORY];b.setAttribute('aria-label',tr(STORY?83:82));
-    b.addEventListener('click',()=>{if(b.dataset.go)return;b.dataset.go=1;initAudio();sfx('ui');$('veil').classList.add('on');setTimeout(()=>switchStory(STORY?0:1),320);});}
+    b.addEventListener('click',()=>{sfx('ui');goStory(STORY?0:1);});}
   b.hidden=!(STORY||story2Open());b.classList.toggle('new',!STORY&&!SAVE.seen2);
 }
 function openMap(i){
@@ -5581,7 +5593,7 @@ function buildSettings(){
 function openSettings(){buildSettings();show('settings');}
 $('bPlay').addEventListener('click',()=>{initAudio();sfx('ui');openMap();});
 $('bAgain').addEventListener('click',()=>goLevel(LVL,true));
-$('bNext').addEventListener('click',()=>{sfx('ui');goLevel(LVL+1);});
+$('bNext').addEventListener('click',()=>{sfx('ui');if(LVL>=NLV-1){if(!STORY)goStory(1);}else goLevel(LVL+1);});
 $('bMapBack').addEventListener('click',()=>{sfx('ui');mode='title';show('title');});
 $('mPlay').addEventListener('click',()=>{if(unlocked(MAP.sel)){sfx('ui');goLevel(MAP.sel);}});
 $('mIn').addEventListener('click',()=>{sfx('ui');MAP.zt=clamp(MAP.zt/1.5,.45,7);});
@@ -5609,7 +5621,7 @@ let bootGo=null;
   const fin=()=>{if(done)return;done=true;st.classList.add('out');if(mode==='title'&&$('map').hidden&&$('settings').hidden){const go=()=>{show('title');$('title').classList.add('reveal');};show(null);MOVIE.play(STORY?'dintro':'intro',go);}setTimeout(()=>{st.hidden=true;},950);};
   let go2=null;try{go2=sessionStorage.getItem('tb-go');sessionStorage.removeItem('tb-go');}catch(e){}
   if(go2&&!location.hash){done=true;st.hidden=true;const mp=()=>{openMap();};   /* run at the end of the boot (bootGo), when the renderer and the worlds exist: the map built earlier than that stays black */
-    bootGo=()=>{if(STORY&&!SAVE.seen2){SAVE.seen2=1;persist();show(null);MOVIE.play('dintro',mp);}else mp();};}
+    bootGo=()=>{if(STORY&&!SAVE.seen2){SAVE.seen2=1;persist();show(null);initAudio();MOVIE.play('dintro',mp);}else mp();};}
   else if(location.hash){done=true;st.hidden=true;if(!/^#(play|lv|map|intro|ending|launch|dintro|dend)/.test(location.hash))show('title');}
   else{const go=()=>{initAudio();VO.pre(STORY?['m33','m34','m35','m36']:['m0','m1','m2','m3']);fin();};st.addEventListener('click',go);window.addEventListener('keydown',go,{once:true});
     /* where the browser lets sound start without a tap (the installed app on Android, desktop sites that were played before), the logo blends straight into the intro;
@@ -6005,7 +6017,7 @@ function frame(ms){
 
 /* ---------- boot ---------- */
 /* build.js raises the last number and stamps the time on every build */
-const VERSION='0.4.43',BUILT='2026-12-29 10:59 UTC';
+const VERSION='0.4.44',BUILT='2026-12-31 06:31 UTC';
 document.querySelectorAll('.verT').forEach(e=>{e.textContent='DEMO · v'+VERSION+(BUILT?' · '+BUILT:'');});
 'TUMBLEBUDS'.split('').forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch;s.style.animationDelay=(i*.09)+'s';$('logo').append(s);});
 if(/[?&]all\b/.test(location.search))SAVE.all=1;
