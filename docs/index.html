@@ -7414,7 +7414,7 @@ function frame(ms){
 
 /* ---------- boot ---------- */
 /* build.js raises the last number and stamps the time on every build */
-const VERSION='0.4.45',BUILT='2027-01-01 17:48 UTC';
+const VERSION='0.4.46',BUILT='2027-01-01 17:56 UTC';
 document.querySelectorAll('.verT').forEach(e=>{e.textContent='DEMO · v'+VERSION+(BUILT?' · '+BUILT:'');});
 'TUMBLEBUDS'.split('').forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch;s.style.animationDelay=(i*.09)+'s';$('logo').append(s);});
 if(/[?&]all\b/.test(location.search))SAVE.all=1;
@@ -7434,7 +7434,9 @@ requestAnimationFrame(frame);
 if(location.hash==='#play'||/^#lv/.test(location.hash))startGame(/^#lv/.test(location.hash));
 if(location.hash==='#map')openMap();
 if(bootGo)bootGo();
-if(/^#(intro|ending|launch|dintro|dend|mintro|mend)$/.test(location.hash))MOVIE.play(location.hash.slice(1),()=>show('title'));
+/* a movie opened by link: the browser gives no sound before the first tap, so the studio screen waits for one (unless sound is already allowed) */
+if(/^#(intro|ending|launch|dintro|dend|mintro|mend)$/.test(location.hash)){const k=location.hash.slice(1),run=()=>MOVIE.play(k,()=>show('title'));initAudio();
+  setTimeout(()=>{if(AC&&AC.state==='running'){run();return;}const st=$('studio');st.hidden=false;let d=0;const go=()=>{if(d)return;d=1;initAudio();st.hidden=true;run();};st.addEventListener('click',go);window.addEventListener('keydown',go,{once:true});},300);}
 
 </script>
 
