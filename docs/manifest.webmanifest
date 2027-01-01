@@ -1,7 +1,7 @@
 {
  "name": "Tumblebuds",
  "short_name": "Tumblebuds",
- "description": "Help the Buds find their way: The Journey Home (30 levels across beach, sea, desert, mountain and stars) and The Dino Egg (24 levels on Dinosaur Island).",
+ "description": "Help the Buds find their way: The Journey Home (30 levels across beach, sea, desert, mountain and stars), The Dino Egg (24 levels on Dinosaur Island) and The Moon Lamp (30 levels up in the night sky).",
  "start_url": "./",
  "scope": "./",
  "id": "./",
