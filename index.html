@@ -5388,12 +5388,351 @@ const MOVIE=(()=>{
     fadeA=ss(d-1,d-.1,t);
   }
 
+  /* ---------- The Moon Lamp: its sets and cast are built the first time one of its two movies plays ---------- */
+  let mq=null,np=0,MLX=0,MLY=0;
+  const MLZ=-1500,LS=2.6,GS=[-116,168, -90,184, -62,170, -36,186, -10,166],GC=-62,PPX=24,PPZ=192,FGX=-40,FGY=1560,ANX=64,ANZ=6,BWZ=40,FLY=144,FLZ=-60,
+    JX=[-520,-250,40,-250,70,-40],JY=[60,250,540,900,1200,1640],PP=[-26,364,14, 150,690,-60, -300,990,-40, 262,1296,-10],FB=[-84,58, -58,78, -32,62, 30,66, 100,70],PORD=[0,1,3,4,2];
+  function buildM(){
+    const o=q,sc=o.sc,mm=o.mm,fm=o.fm,D=mq={};
+    const mesh=(geo,mat,par,sh)=>{const m=new T3.Mesh(geo,mat||mm);m.castShadow=sh!==0;m.receiveShadow=true;(par||sc).add(m);return m;};
+    const grp=par=>{const g=new T3.Group();(par||sc).add(g);return g;};
+    const actor=m=>{o.act.push(m);return m;};
+    const inst=(geo,list,mat,par)=>{const m=new T3.InstancedMesh(geo,mat||mm,list.length),d=new T3.Object3D();list.forEach((p,i)=>{d.position.set(p[0],p[1],p[2]);d.rotation.set(0,p[4]||0,0);d.scale.setScalar(p[3]||1);d.updateMatrix();m.setMatrixAt(i,d.matrix);m.setColorAt(i,lin(p[5]||'#ffffff'));});m.castShadow=false;m.receiveShadow=false;m.frustumCulled=false;(par||sc).add(m);return m;};
+    const rod=(ax,ay,az,bx,by,bz,r,col,r2)=>{const d=V3(bx-ax,by-ay,bz-az),l=d.length();return part(cyl(r2==null?r:r2,r,l,7),col,new T3.Matrix4().compose(V3((ax+bx)/2,(ay+by)/2,(az+bz)/2),new T3.Quaternion().setFromUnitVectors(V3(0,1,0),d.normalize()),V3(1,1,1)));};
+    /* a thing standing on a ball: geo grows along ax (its own axis) out of the point th,ph of the ball at cx,cy,cz with radius R */
+    const onS=(geo,col,cx,cy,cz,R,th,ph,sx,sy,sz,ax)=>{const n=V3(Math.sin(th)*Math.cos(ph),Math.sin(ph),Math.cos(th)*Math.cos(ph));return part(geo,col,new T3.Matrix4().compose(n.clone().multiplyScalar(R).add(V3(cx,cy,cz)),new T3.Quaternion().setFromUnitVectors(ax||V3(0,1,0),n),V3(sx,sy,sz)));};
+    const hemiS=()=>new T3.SphereGeometry(1,18,9,0,TAU,0,PI/2),zax=V3(0,0,1);
+    const glow=new T3.MeshBasicMaterial({vertexColors:true,fog:false}),goldM=new T3.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.15,emissive:0xa87a1a,emissiveIntensity:.5,fog:false,side:T3.DoubleSide});
+    D.pal={fly:[new T3.Color(3.6,3.2,1.1),new T3.Color(2.6,3.4,1.3)],ember:[new T3.Color(4,1.5,.3),new T3.Color(4,2.6,.6),new T3.Color(3.4,.8,.3)],ice:[new T3.Color(1.6,2.6,3.6),new T3.Color(3,3.2,3.6)],gold:[new T3.Color(3.4,2.8,1.2),new T3.Color(3.4,3.3,2.6)]};
+    /* a five-pointed star, flat or plump: white in the middle, pale gold at the rim */
+    const starG=(r2,th,ci,co)=>{const p=[],c=[],W=lin(ci||'#ffffff'),G=lin(co||'#ffe9a6'),put=(x,y,z,k)=>{p.push(x,y,z);c.push(k.r,k.g,k.b);};
+      for(let i=0;i<10;i++){const a=i*PI/5,b=(i+1)*PI/5,ra=i%2?r2:1,rb=i%2?1:r2,ax=Math.sin(a)*ra,ay=Math.cos(a)*ra,bx=Math.sin(b)*rb,by=Math.cos(b)*rb;put(0,0,th,W);put(bx,by,0,G);put(ax,ay,0,G);put(0,0,-th,W);put(ax,ay,0,G);put(bx,by,0,G);}
+      const g=new T3.BufferGeometry();g.setAttribute('position',new T3.BufferAttribute(new Float32Array(p),3));g.setAttribute('color',new T3.BufferAttribute(new Float32Array(c),3));g.computeVertexNormals();return g;};
+    const haloTx=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.95)');gr.addColorStop(.3,'rgba(255,246,210,.5)');gr.addColorStop(.62,'rgba(255,236,170,.16)');gr.addColorStop(1,'rgba(255,230,150,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);return new T3.CanvasTexture(c);})();
+    const halo=(par,col)=>{const s=new T3.Sprite(new T3.SpriteMaterial({map:haloTx,color:col,blending:T3.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));par.add(s);return s;};
+
+    /* --- the star pieces (also used as sparkles): one instanced mesh, filled anew by every shot --- */
+    {const m=new T3.InstancedMesh(starG(.5,.3),new T3.MeshBasicMaterial({vertexColors:true,fog:false,side:T3.DoubleSide}),72);m.frustumCulled=false;m.count=0;sc.add(m);D.pcs=actor(m);}
+
+    /* --- the moon lamp: a paper-lantern moon hanging from a curved golden arm that stands in a cloud (or on the forge) --- */
+    {const g=grp(),ball=grp(g),R=60,lp=[part(new T3.SphereGeometry(R,32,20),'#fff4d6',M(0,-104,0))];ball.position.set(0,104,0);
+      for(let k=1;k<8;k++){const y=-R+k*15,r=Math.sqrt(R*R-y*y);lp.push(part(new T3.TorusGeometry(r+.2,.8,4,36),'#f1e0b4',M(0,y-104,0,1,1,1,PI/2,0,0)));}
+      for(const sd of[0,PI])for(const c of[[-.5,.3,13],[.45,.5,9],[.2,-.35,15],[-.32,-.72,7],[.9,-.08,8],[-1,-.05,6]]){lp.push(onS(cyl(c[2],c[2],.9,18),'#d6d0c2',0,-104,0,R-.1,c[0]+sd,c[1],1,1,1),onS(cyl(c[2]*.6,c[2]*.6,.9,14),'#c8c2b6',0,-104,0,R+.1,c[0]+sd+.03,c[1]-.02,1,1,1));}
+      const mat=new T3.MeshStandardMaterial({vertexColors:true,roughness:.95,emissive:0xffe6a8,emissiveIntensity:0,fog:false}),bm=mesh(merge(lp),mat,ball,0);bm.receiveShadow=false;
+      const sp=(x,y)=>[x,y-104,Math.sqrt(Math.max(1,(R+.8)*(R+.8)-x*x-y*y))],ck=[],seg=(a,b)=>{const p=sp(a[0],a[1]),q2=sp(b[0],b[1]);ck.push(rod(p[0],p[1],p[2],q2[0],q2[1],q2[2],1.1,'#2e3048'));};
+      {const z=[[-16,46],[-3,30],[-17,14],[0,-3],[-11,-22],[-1,-36]];for(let i=0;i<5;i++)seg(z[i],z[i+1]);seg(z[1],[13,22]);seg(z[3],[17,-11]);seg(z[2],[-30,8]);}
+      const crk=mesh(merge(ck),new T3.MeshBasicMaterial({vertexColors:true,fog:false}),ball,0);
+      const gp=[part(new T3.TubeGeometry(new T3.CatmullRomCurve3([V3(118,-236,0),V3(129,-120,0),V3(117,0,0),V3(80,84,0),V3(28,121,0),V3(1,114,0),V3(-2,103,0)]),48,5,8,false),'#f0b92e'),part(sph(10,8),'#f7cf58',M(-2,101,0,6.5,6.5,6.5)),part(new T3.TorusGeometry(9,2,6,14),'#f0b92e',M(121,-226,0,1,1,1,PI/2,0,0))];
+      mesh(merge(gp),goldM,g,0).receiveShadow=false;
+      mesh(merge([rod(0,-6,0,0,-42,0,1.5,'#f0b92e'),part(cyl(15,20,8,16),'#f0b92e',M(0,-44,0)),part(cyl(13,9,6,16),'#f0b92e',M(0,-165,0)),rod(0,-168,0,0,-180,0,1,'#f0b92e'),part(sph(8,6),'#f7cf58',M(0,-183,0,3.4,4.4,3.4))]),goldM,ball,0).receiveShadow=false;
+      const cl=mesh(o.cloudG,o.cloudM,g,0);cl.position.set(120,-243,6);cl.scale.set(2.3,1.9,2.3);cl.receiveShadow=false;
+      const h=halo(ball,0xffe9b0);h.position.set(0,-104,0);
+      D.lamp={g,ball,mat,crk,cl,halo:h};actor(g);}
+
+    /* --- Pip, the little star --- */
+    {const g=grp(),up=grp(g),pg=new T3.SphereGeometry(1,40,14);pg.rotateX(PI/2);
+      {const a=pg.attributes.position;for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i),k=.64+.52*Math.pow(.5+.5*Math.cos(5*Math.atan2(x,y)),1.2);a.setXYZ(i,x*k*5.6,y*k*5.6,z*(2+k));}pg.computeVertexNormals();}
+      const g2=pg.toNonIndexed(),p2=g2.attributes.position,c=new Float32Array(p2.count*3),ca=lin('#fff3b0'),cb=lin('#ffd84a');for(let i=0;i<p2.count;i++){const k=ss(.6,3.8,Math.hypot(p2.getX(i),p2.getY(i)));c[i*3]=lerp(ca.r,cb.r,k);c[i*3+1]=lerp(ca.g,cb.g,k);c[i*3+2]=lerp(ca.b,cb.b,k);}g2.setAttribute('color',new T3.BufferAttribute(c,3));
+      const mat=new T3.MeshStandardMaterial({vertexColors:true,roughness:.6,emissive:0xf0a000,emissiveIntensity:.4,fog:false}),body=new T3.Mesh(g2,mat);body.castShadow=true;up.add(body);
+      const add=(geo)=>{const m=new T3.Mesh(geo,glow);up.add(m);return m;};
+      add(merge([part(sph(8,6),'#ff9a8a',M(-2.6,-.95,2,1.05,.72,.3)),part(sph(8,6),'#ff9a8a',M(2.6,-.95,2,1.05,.72,.3))]));
+      const eyes=add(merge([part(sph(8,6),INK,M(-1.6,0,0,.72,.95,.42)),part(sph(8,6),INK,M(1.6,0,0,.72,.95,.42)),part(sph(5,4),'#ffffff',M(-1.35,.36,.38,.24,.26,.14)),part(sph(5,4),'#ffffff',M(1.85,.36,.38,.24,.26,.14))]));eyes.position.set(0,.8,2.85);
+      const smile=add(part(new T3.TorusGeometry(.95,.2,5,10,PI),'#a8443a',M(0,-.5,2.86,1,1,1,0,0,PI))),frown=add(part(new T3.TorusGeometry(.8,.2,5,10,PI),'#a8443a',M(0,-1.55,2.74)));
+      const tear=add(part(sph(6,5),'#9fe0ff',M(0,0,0,.42,.62,.3)));
+      const h=halo(up,0xffe08a);h.position.set(0,0,-1.6);
+      D.pip={g,up,mat,eyes,smile,frown,tear,halo:h,s:.85};actor(g);}
+
+    /* --- the way up: cloud stairs, the crystal moon, the ice comet, the robot station and, at the top, the star forge --- */
+    const J=D.J=grp(),stn=[],gl=[],gd=[],mt2=[];
+    {const stepG=merge([part(blobGeo(16,10,7,1,.22),'#ffffff',M(0,0,0,1.5,.5,1.1)),part(blobGeo(11,8,6,4,.3),'#ffffff',M(20,-3,4,1.1,.5,1)),part(blobGeo(10,8,6,7,.3),'#f6f2ff',M(-21,-3.5,-3,1.1,.5,1)),part(blobGeo(9,8,6,9,.3),'#ffffff',M(2,-4,9,1.5,.45,1))]);
+      const cm=new T3.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,emissive:0x6a5c9a,emissiveIntensity:.34,fog:false}),PA=['#ffb4d6','#cdb0ff','#ffd09c','#a4ccff'],cl=[[-640,-36,0,5.2,0,'#e6d8ff']];
+      for(let i=0;i<7;i++)cl.push([-470+i*74,40+i*50,i%2?-14:14,1.9+rr(i,401)*.3,rr(i,402)*.5,PA[i%4]]);
+      for(let i=0;i<18;i++){const x=-980+rr(i,403)*1300,y=-80+rr(i,404)*560;if(Math.abs(y-40-(x+470)*.676)<140)continue;cl.push([x,y,-300-rr(i,405)*500,1+rr(i,406)*1.6,rr(i,407)*6,PA[(i+1)%4]]);}
+      inst(stepG,cl,cm,J);}
+    /* the crystal moon */
+    {const cx=150,cy=560,cz=-60,R=110;stn.push(shade(new T3.SphereGeometry(R,26,16),'#221c5a','#6e5cdc',M(cx,cy,cz)));
+      for(const c of[[-.6,.1,20],[.5,-.3,26],[.1,.55,15],[-.2,-.7,18],[1.1,.3,16],[-1.2,-.4,14]])stn.push(onS(new T3.TorusGeometry(c[2],c[2]*.2,5,14),'#3b3290',cx,cy,cz,R-1,c[0],c[1],1,1,.5,zax),onS(cyl(c[2]*.9,c[2]*.9,1,14),'#1c174c',cx,cy,cz,R-.8,c[0],c[1],1,1,1));
+      const CC=['#7ff0ff','#ff8ee0','#b8a4ff','#9ffff0'];for(let i=0;i<13;i++){const th=-1.3+rr(i,410)*2.6,ph=-.7+rr(i,411)*2.1;for(let k=0;k<3;k++){const r=4+rr(i*3+k,412)*5,h=(k?18:38)+rr(i*3+k,413)*22;gl.push(onS(new T3.ConeGeometry(1,1,5).translate(0,.42,0),CC[(i+k)%4],cx,cy,cz,R,th+(k-1)*.13+(rr(i*3+k,414)-.5)*.1,ph+(k===1?0:.08)*(k-1)+(rr(i*3+k,415)-.5)*.12,r,h,r));}}}
+    /* the ice comet and its tail */
+    {const cx=-330,cy=905,cz=-40;stn.push(shade(blobGeo(56,10,8,31,.45),'#86c4f0','#ffffff',M(cx,cy,cz)));
+      for(let i=0;i<11;i++){const th=-1.5+rr(i,420)*3,ph=-1+rr(i,421)*2.2,r=5+rr(i,422)*6;stn.push(onS(new T3.ConeGeometry(1,1,5).translate(0,.4,0),i%2?'#d8f2ff':'#a8dcff',cx,cy,cz,50,th,ph,r,16+rr(i,423)*22,r));}
+      const tm=new T3.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T3.AdditiveBlending,depthWrite:false,fog:false}),tl=(r,l,lo)=>shade(new T3.ConeGeometry(r,l,16,1,true),lo,'#000000',M(0,l/2,0)).applyMatrix4(M(cx-18,cy+14,cz-6,1,1,1,0,0,.9));
+      const t3=mesh(merge([tl(58,640,'#0c2a52'),tl(34,470,'#164a80'),tl(15,330,'#2f74a8')]),tm,J,0);t3.receiveShadow=false;t3.renderOrder=2;}
+    /* the robot station: a hub with a slowly turning ring of windows, solar sails, and a little robot on a line */
+    {const g=D.st=grp(J),ring=grp(g),hp=[part(cyl(26,26,64,16),'#e6ecf2'),part(cyl(27,27,9,16),'#ff7b6b',M(0,15,0)),part(cyl(27,27,6,16),'#ffc93c',M(0,-16,0)),part(hemiS(),'#8fd8f5',M(0,32,0,26,22,26)),part(new T3.ConeGeometry(26,22,16),'#a9bccd',M(0,-43,0,1,1,1,PI,0,0)),rod(0,52,0,0,86,0,1.2,'#c8d2dc'),rod(0,-52,0,0,-100,0,2.2,'#c8d2dc'),rod(-66,-94,0,66,-94,0,1.8,'#c8d2dc')];
+      for(const sd of[-1,1]){hp.push(part(box(50,32,2),'#3f6fd0',M(sd*44,-94,0)));for(let k=-1;k<=1;k++)hp.push(part(box(1.2,32,2.6),'#9fc0ff',M(sd*44+k*12.5,-94,0)));hp.push(part(box(50,1.2,2.6),'#9fc0ff',M(sd*44,-94,0)));}
+      /* the robot */
+      {const rx=70,ry=66,rz=34,c='#ffc93c';hp.push(rod(14,30,10,rx-5,ry-4,rz-2,.5,'#fff4e0'),part(box(14,15,11),c,M(rx,ry,rz)),part(box(12,9,10),'#fff4e0',M(rx,ry+13,rz)),rod(rx,ry+17,rz,rx,ry+24,rz,.6,'#c8d2dc'),rod(rx-7,ry+3,rz,rx-14,ry+12,rz+2,1.3,'#c8d2dc'),rod(rx+7,ry+3,rz,rx+13,ry-4,rz+2,1.3,'#c8d2dc'),part(cyl(2.6,3,6,8),'#a9bccd',M(rx-3.6,ry-10,rz)),part(cyl(2.6,3,6,8),'#a9bccd',M(rx+3.6,ry-10,rz)),part(box(8,3,1),'#ff7b6b',M(rx,ry-1,rz+5.6)));
+        mesh(merge([part(sph(6,5),'#7ff0ff',M(rx-2.8,ry+13.4,rz+5.2,1.7,1.9,1)),part(sph(6,5),'#7ff0ff',M(rx+2.8,ry+13.4,rz+5.2,1.7,1.9,1)),part(sph(6,5),'#ff6a5a',M(rx,ry+25.4,rz,1.6,1.6,1.6))]),glow,g,0);}
+      mesh(merge(hp),mm,g,0);
+      const rg=[part(new T3.TorusGeometry(94,11,10,40),'#c8d2dc',M(0,0,0,1,1,1,PI/2,0,0))],rw=[];for(let k=0;k<4;k++){const a=k*PI/2+.4;rg.push(rod(Math.cos(a)*24,0,Math.sin(a)*24,Math.cos(a)*86,0,Math.sin(a)*86,3,'#a9bccd'));}
+      for(let k=0;k<8;k++){const a=k*PI/4;rg.push(part(box(5,24,7),k%2?'#ff7b6b':'#8fd8f5',M(Math.cos(a)*94,0,Math.sin(a)*94,1,1,1,0,-a,0)));}
+      for(let k=0;k<16;k++){const a=(k+.5)*PI/8;rw.push(part(sph(8,6),'#ffe9a0',M(Math.cos(a)*104.6,0,Math.sin(a)*104.6,4.6,4.6,4.6)));}
+      rw.push(part(sph(8,6),'#ff6a5a',M(0,89,0,4,4,4)));
+      mesh(merge(rg),mm,ring,0);mesh(merge(rw),glow,ring,0);g.position.set(170,1215,-30);D.ring=ring;}
+    /* the star forge: a rock in the sky with a furnace, an anvil, a bowl for the star pieces and the foot of the lamp's arm */
+    {const X=FGX,Y=FGY,FX2=X-96,FZ2=-66,put=(geo,a,x,y,z)=>{geo.rotateY(a);geo.translate(x,y,z);return geo;};
+      stn.push(shade(new T3.CylinderGeometry(170,156,16,30),'#3c3654','#6c6288',M(X,Y-8,0)),shade(new T3.ConeGeometry(156,270,11),'#2c2648','#5a5078',M(X,Y-151,0,1,1,1,PI,0,0)),shade(blobGeo(54,8,6,3,.6),'#2a2440','#5c5278',M(X-76,Y-66,52)),shade(blobGeo(42,8,6,6,.6),'#2a2440','#5c5278',M(X+92,Y-58,-40)),shade(blobGeo(34,8,6,9,.6),'#2a2440','#5c5278',M(X+20,Y-118,70)),
+        shade(cyl(36,42,46,10),'#4c4460','#8a80a0',M(FX2,Y+23,FZ2)),part(hemiS(),'#6a607e',M(FX2,Y+46,FZ2,38,30,38)),shade(cyl(10,14,58,8),'#4c4460','#80769a',M(FX2-6,Y+97,FZ2-6)),part(cyl(13.5,13.5,6,8),'#3a3450',M(FX2-6,Y+127,FZ2-6)),
+        put(part(new T3.TorusGeometry(15,4,6,14,PI),'#3a3450'),.5,FX2+Math.sin(.5)*40,Y+19,FZ2+Math.cos(.5)*40),put(part(box(8,19,6),'#3a3450'),.5,FX2+Math.sin(.5)*40-Math.cos(.5)*15,Y+9.5,FZ2+Math.cos(.5)*40+Math.sin(.5)*15),put(part(box(8,19,6),'#3a3450'),.5,FX2+Math.sin(.5)*40+Math.cos(.5)*15,Y+9.5,FZ2+Math.cos(.5)*40-Math.sin(.5)*15),
+        shade(cyl(46,34,20,9),'#3c3654','#6c6288',M(X+262,Y-35,-70)),shade(new T3.ConeGeometry(34,80,8),'#1e1a30','#4c4468',M(X+262,Y-84,-70,1,1,1,PI,0,0)));
+      for(let i=0;i<3;i++)stn.push(shade(cyl(12-i,9-i,7,7),'#3c3654','#6c6288',M(X+184+i*18,Y-9-i*5,-44-i*9)));
+      for(let i=0;i<12;i++){const a=rr(i,430)*TAU,r=Math.sqrt(rr(i,431))*150,s=10+rr(i,432)*20;stn.push(part(cyl(1,1,.5,9),i%3?'#5a5074':'#766c92',M(X+Math.cos(a)*r,Y+.1+i*.01,Math.sin(a)*r,s,1,s*.8)));}
+      for(const f of[[-420,-160,-260,36],[330,90,-330,30],[-300,240,-420,24],[420,-220,-200,22]]){stn.push(shade(blobGeo(f[3],8,6,f[3],.6),'#2a2440','#6c6288',M(X+f[0],Y+f[1],f[2],1.3,.8,1.1)));gl.push(part(new T3.ConeGeometry(4,16,5),'#ffb84a',M(X+f[0]-6,Y+f[1]+f[3]*.7+4,f[2]+4)),part(new T3.ConeGeometry(3,11,5),'#ffd98a',M(X+f[0]+7,Y+f[1]+f[3]*.7+2,f[2]+8,1,1,1,0,0,-.3)));}
+      /* the glow in the furnace and on top of its chimney */
+      gl.push(put(part(cyl(13,13,2,14).rotateX(PI/2),'#ff7a20'),.5,FX2+Math.sin(.5)*39.4,Y+19,FZ2+Math.cos(.5)*39.4),put(part(box(26,19,2),'#ff7a20'),.5,FX2+Math.sin(.5)*39.4,Y+9.5,FZ2+Math.cos(.5)*39.4),put(part(cyl(8,8,2,12).rotateX(PI/2),'#ffd24a'),.5,FX2+Math.sin(.5)*40.4,Y+14,FZ2+Math.cos(.5)*40.4),put(part(box(16,14,2),'#ffd24a'),.5,FX2+Math.sin(.5)*40.4,Y+7,FZ2+Math.cos(.5)*40.4),part(cyl(9,9,1,8),'#ff8a28',M(FX2-6,Y+130.2,FZ2-6)));
+      /* the anvil and the hammer */
+      mt2.push(part(box(26,6,17),'#4a5068',M(X+ANX,Y+3,ANZ)),part(box(12,10,10),'#555b76',M(X+ANX,Y+11,ANZ)),part(box(34,7,16),'#8a92ae',M(X+ANX,Y+19.5,ANZ)),part(new T3.ConeGeometry(7,20,10),'#8a92ae',M(X+ANX+26,Y+19.5,ANZ,1,1,1,0,0,-PI/2)),rod(X+ANX-34,Y,ANZ+30,X+ANX-25,Y+24,ANZ+25,1.5,'#9a6238'),part(box(13,7,7),'#6a7088',M(X+ANX-24.6,Y+25,ANZ+24.8,1,1,1,0,.3,.36)));
+      /* gold: the rim, a star set into the floor, the bowl, the lantern posts, the foot of the arm */
+      gd.push(part(new T3.TorusGeometry(168,3.2,6,44),'#f0b92e',M(X,Y+.6,0,1,1,1,PI/2,0,0)),part(starG(.5,.01),'#b88a2e',M(X,Y+.5,14,78,78,78,-PI/2,0,0)),part(new T3.SphereGeometry(1,16,6,0,TAU,PI/2,PI/2),'#c9962e',M(X,Y+10,BWZ,21,9,21)),part(new T3.TorusGeometry(21,1.7,6,20),'#f0b92e',M(X,Y+10,BWZ,1,1,1,PI/2,0,0)),part(cyl(7,9,3,10),'#c9962e',M(X,Y+1.5,BWZ)),part(cyl(11,15,7,12),'#f0b92e',M(X+118*.6,Y+3.5,FLZ)));
+      for(const a of[.75,2.35,3.95,5.55]){const x=X+Math.cos(a)*150,z=Math.sin(a)*150;gd.push(rod(x,Y,z,x,Y+36,z,1.6,'#c9962e'),part(new T3.ConeGeometry(6,5,8),'#f0b92e',M(x,Y+46.5,z)),part(cyl(3.4,4.4,3,8),'#c9962e',M(x,Y+36.5,z)));gl.push(part(sph(8,6),'#ffdc8a',M(x,Y+41,z,4.6,4.6,4.6)));}
+      mesh(merge(stn),fm,J,0);mesh(merge(gl),glow,J,0).receiveShadow=false;mesh(merge(mt2),mm,J);mesh(merge(gd),goldM,J,0);}
+
+    /* --- the sea at night far below Buddletop, with the moon's path of light on it --- */
+    {const g=D.sea=grp(),w=mesh(new T3.PlaneGeometry(60000,60000),new T3.MeshBasicMaterial({color:0x10286a,fog:false}),g,0);w.rotation.x=-PI/2;w.receiveShadow=false;
+      const n=80,m=new T3.InstancedMesh(new T3.CylinderGeometry(1,1,.5,8),new T3.MeshBasicMaterial({color:0xfff2cc,fog:false,transparent:true,opacity:.8}),n),d=new T3.Object3D();
+      for(let i=0;i<n;i++){const f=i/n,z=-4200+f*4400;d.position.set((rr(i,440)-.5)*(140+(1-f)*520),1+i*.02,z);d.scale.set((50+rr(i,441)*110)*(1.6-f),1,12+rr(i,442)*18);d.updateMatrix();m.setMatrixAt(i,d.matrix);}
+      m.frustumCulled=false;g.add(m);D.glit=m;}
+    for(const m of[D.J,D.sea])o.act.push(m);
+  }
+
+  /* ---------- helpers of the moon movies ---------- */
+  const crm=(a,s)=>{const i=Math.min(a.length-2,Math.floor(s)),f=s-i,p0=a[Math.max(0,i-1)],p1=a[i],p2=a[i+1],p3=a[Math.min(a.length-1,i+2)];return .5*(2*p1+(p2-p0)*f+(2*p0-5*p1+4*p2-p3)*f*f+(3*p1-p0-3*p2+p3)*f*f*f);};
+  function jp(u,v){const s=sat(u)*(JX.length-1);return v.set(crm(JX,s),crm(JY,s),0);}   // the way up, 0 = foot of the cloud stairs, 1 = the star forge
+  function mS(){np=0;const p=vw<vh;MLX=p?-520:-760;MLY=p?780:560;}
+  function mX(){const m=mq.pcs;m.count=np;m.visible=np>0;if(np)m.instanceMatrix.needsUpdate=true;}
+  /* a star piece (or a sparkle, when small) */
+  function pc(x,y,z,s,a,ty){if(np>=72||s<=0)return;const d=q.bitD;d.position.set(x,y,z);d.scale.set(s,s,s);d.rotation.set(0,ty||0,a||0);d.updateMatrix();mq.pcs.setMatrixAt(np++,d.matrix);}
+  function camLk(px,py,pz,lx,ly,lz,fov){const c=q.cam,asp=vw/vh;if(c.fov!==fov||c.aspect!==asp){c.fov=fov;c.aspect=asp;c.updateProjectionMatrix();}c.position.set(px,py,pz);q.look.set(lx,ly,lz);c.lookAt(q.look);}
+  /* the night over Buddletop: k=1 the moon shines, k=0 it is out (still friendly: stars, windows, fireflies) */
+  function mSky(k){const u=q.dome.material.uniforms;u.uTop.value.setHex(0x03051a).lerp(q.col.setHex(0x0a1850),k).convertSRGBToLinear();u.uBot.value.setHex(0x121a44).lerp(q.col.setHex(0x3a50a8),k).convertSRGBToLinear();q.sc.fog.color.copy(u.uBot.value);q.sc.fog.near=1500;q.sc.fog.far=9000;stars(1);}
+  function mLite(x,y,z,r,k){lite(x,y,z,-.5,.55,.62,r,0xc8d6ff,lerp(.2,1.05,k),0x8a9ae0,0x2c3466,lerp(.34,.66,k));}
+  function mWarm(x,y,z,r){lite(x,y,z,-.5,.55,.62,r,0xffeed0,1.05,0xa8b4f0,0x3a4274,.68);}
+  /* the lamp: k 0 dark .. 1 shining, sw swings the lantern on its arm, crk shows the crack, cl the cloud at its foot */
+  function lamp(x,y,z,s,k,sw,crk,cl){const L=mq.lamp,m=L.mat,h=L.halo;L.g.visible=true;L.g.position.set(x,y,z);L.g.scale.setScalar(s);L.g.rotation.set(0,0,0);L.ball.rotation.z=sw||0;L.crk.visible=!!crk;L.cl.visible=!!cl;
+    m.color.setRGB(lerp(.4,1,k),lerp(.43,1,k),lerp(.56,1,k));m.emissive.setRGB(lerp(.1,1,k),lerp(.115,.84,k),lerp(.2,.56,k));m.emissiveIntensity=lerp(.5,.8,k);
+    h.visible=k>.02;h.scale.setScalar(lerp(170,440,Math.min(k,1.4))*(1+.03*Math.sin(mt*2.3)));h.material.opacity=Math.min(1,k)*.85;return L;}
+  /* Pip: sad 0..1 droops, dims and frowns */
+  function pip(x,y,z,ry,sad){const P=mq.pip;sad=sad||0;P.g.visible=true;P.g.position.set(x,y,z);P.g.rotation.set(0,ry,0);P.g.scale.setScalar(P.s);P.up.position.set(0,5.3,0);P.up.rotation.set(.24*sad,0,Math.sin(mt*2.1)*.07*(1-sad));P.up.scale.set(1,1-.08*sad,1);
+    P.eyes.scale.set(1,((mt*60+150)%190)<6?.12:lerp(1,.55,sad),1);P.eyes.position.y=.8-.25*sad;P.smile.visible=sad<.5;P.frown.visible=sad>=.5;P.tear.visible=false;
+    P.mat.emissiveIntensity=lerp(.4,.18,sad)*(1+.1*Math.sin(mt*5));P.halo.scale.setScalar(lerp(34,20,sad)*(1+.07*Math.sin(mt*5)));P.halo.material.opacity=lerp(.55,.3,sad);return P;}
+  function pHop(P,t,per,h){const u=(((t%per)+per)%per)/per,a=u<.6?arc(u/.6):0,k=u<.6?1+.12*a:1-.14*Math.exp(-(u-.6)*14),w=1/Math.sqrt(k);P.g.position.y+=h*a;P.g.scale.set(P.s*w,P.s*k,P.s*w);}
+  function pTear(P,t){if(t<0)return;const f=(t/1.5)%1,m=P.tear;m.visible=true;m.position.set(1.9+f*.5,.2-f*4.6,2.9-f*.9);m.scale.setScalar(Math.min(1,f*6)*(1-ss(.8,1,f)));}
+  function flies(cx,cz,n,seed){for(let i=0;i<n;i++){const f=mt*.12+i*.7,s=.55+.25*Math.sin(mt*3+i*2);bit(cx-90+rr(i,seed)*180+Math.sin(f*2+i)*9,6+rr(i,seed+1)*34+Math.sin(f*3)*4,cz-70+rr(i,seed+2)*120,s,s,s,0,0,mq.pal.fly[i%2]);}}
+  function sparkle(x,y,z,n,seed,r,s){for(let i=0;i<n;i++){const f=(mt*.8+rr(i,seed))%1;pc(x+(rr(i,seed+1)-.5)*r,y+(rr(i,seed+2)-.5)*r-f*r*.3,z+(rr(i,seed+3)-.5)*r*.4,s*arc(f),mt*2+i,0);}}
+  /* the garden at night: the five stand in the grass; look 0 = they face north (the lamp), 1 = they turn to Pip */
+  function gBuds(t,look,up){const B=q.buds;for(let i=0;i<5;i++){const x=GS[i*2],z=GS[i*2+1],b=bud(B[i],x,0,z,lerp(PI+(i-2)*.12,Math.atan2(PPX-x,PPZ-z),look));lookUp(b,up);b.g.position.y+=Math.abs(Math.sin(t*2.2+i*1.7))*.7;}eyes(B[4],.65);return B;}
+  function gCam(u,k){const p=vw<vh;camLk(p?-20:30,lerp(30,36,u),p?lerp(470,450,u):lerp(350,326,u),p?-123:MLX*.5,lerp(p?190:122,p?205:136,u)+k,-600,p?64:50);}
+  function skyLamp(t,k,crk){return lamp(MLX,MLY,MLZ,LS,k,Math.sin(t*.9)*.02,crk,1);}
+  /* the sky above the clouds, darker the higher up (h 0..1) */
+  function jSky(h){const u=q.dome.material.uniforms;u.uTop.value.setHex(0x0a1444).lerp(q.col.setHex(0x04061c),h).convertSRGBToLinear();u.uBot.value.setHex(0x3a4aa4).lerp(q.col.setHex(0x141a4c),h).convertSRGBToLinear();q.sc.fog.color.copy(u.uBot.value);q.sc.fog.near=4000;q.sc.fog.far=24000;stars(1);}
+  function jSet(){mq.J.visible=true;mq.ring.rotation.y=mt*.3;mq.st.rotation.set(.5,0,.16);
+    for(let i=0;i<7;i++){const f=(mt*.22+rr(i,450))%1,s=3.4*arc(f);bit(-348-f*420*.78+(rr(i,451)-.5)*50*f,919+f*420*.62+(rr(i,452)-.5)*50*f,-46,s,s,s,mt+i,mt*2+i,mq.pal.ice[i%2]);}
+    for(let i=0;i<6;i++){const f=(mt*.3+rr(i,455))%1,s=2.4*(1-f);bit(FGX-102+Math.sin(f*7+i)*6+f*f*20,FGY+132+f*70,-72,s,s,s,0,0,mq.pal.ember[i%3]);}}
+  function fLite(k){lite(FGX,FGY+40,20,-.4,.6,.68,300,0xffd2a0,1+.45*k,0x98a0e8,0x5a4040,.64+.24*k);}
+  /* the collected pieces in their bowl: n of them are still there */
+  function bowl(t,from,n){for(let j=from;j<n;j++){const a=j*2.4;pc(FGX+Math.cos(a)*9,FGY+15+(j%3)*4.4+Math.sin(t*2+j)*.7,BWZ+Math.sin(a)*6,5.6,t*.8+j,Math.sin(t+j)*.5);}}
+  function slot(j,v){const a=j/7*TAU+.3;return v.set(FGX+Math.cos(a)*19,FGY+FLY+Math.sin(a)*19,FLZ+31.5);}
+  function fBuds(t){const B=q.buds;for(let i=0;i<5;i++){const x=FGX+FB[i*2],z=FB[i*2+1],b=bud(B[i],x,FGY,z,Math.atan2(FGX-x,BWZ-z)*.8);b.g.position.y+=Math.abs(Math.sin(t*2.3+i*1.7))*.7;}cakeHat(B[2]);eyes(B[4],.65);return B;}
+  function fSet(k){jSky(1);jSet();fLite(k);rocket(FGX+262,FGY-26,-70,0,0,0,.6);}
+
+  /* ---------- the intro of The Moon Lamp ---------- */
+  function mA(t,d){ // one night the Buds look up: the moon lamp flickers and goes out
+    mS();const u=ss(0,d,t),fl=ss(2.5,2.7,t)*(1-ss(3.3,3.5,t))*(.5+.5*Math.sin(t*31)),k=(1-.75*fl)*(1-ss(3.4,3.9,t)),a=t-3.6;
+    mSky(k);dHome();cakeOnTable();mLite(0,0,120,300,k);gCam(u,0);
+    skyLamp(t,k,a>0).ball.rotation.z+=a>0?Math.exp(-a*1.5)*Math.sin(a*7)*.07:0;
+    const B=gBuds(t,0,0);for(let i=0;i<5;i++){const b=B[i];lookUp(b,ss(.3+i*.12,1.2+i*.12,t));if(a>0){hop(b,t,3.7+i*.06,.4,6);if(a<1.8)wide(b);}}
+    if(a>0)for(let i=0;i<10;i++){const an=-1.35+i*.3+rr(i,460)*.2,e=1-Math.exp(-a*1.05),r=(420+rr(i,461)*900)*e,s=(38+rr(i,462)*22)*(1-ss(1.5,3.2,a));pc(MLX+Math.sin(an)*r,MLY+Math.cos(an)*r*.8-a*a*16,MLZ-e*300,s,a*3+i,a*2);}
+    flies(10,150,8,465);fadeA=1-ss(0,.9,t);if(t<1)fadeC='#060a22';mX();
+  }
+  function mB(t,d){ // no moon, no moonlight: only the windows and the fireflies
+    mS();mSky(0);dHome();cakeOnTable();mLite(0,0,160,220,0);const B=q.buds,u=ss(0,d,t);
+    pUp=.3;camAt(lerp(-68,-60,u),15,174,lerp(-.62,-.4,u),.1,lerp(200,164,u),lerp(100,86,u),lerp(150,132,u));
+    for(let i=0;i<5;i++){const tn=ss(.2+i*.15,.9+i*.15,t),x=lerp(GS[i*2],GC+(GS[i*2]-GC)*.74,ss(1.4,3,t)),b=bud(B[i],x,0,GS[i*2+1],lerp(PI+(i-2)*.12,-.5+(2-i)*.3,tn));if(x!==GS[i*2]&&t<3)walk(b,t*11+i);b.g.position.y+=Math.abs(Math.sin(t*2.2+i*1.7))*.6;if(t<1.7)wide(b);b.up.rotation.z=Math.sin(t*1.4+i*2)*.06;}
+    lookUp(B[1],ss(2.2,2.8,t)*(1-ss(3.8,4.4,t)));lookUp(B[3],ss(3,3.6,t));eyes(B[4],.6);
+    flies(8,170,14,470);mX();
+  }
+  function pFall(t,v){const k=sat(t/4),e=1-Math.pow(1-k,1.6);return v.set(PPX+(1-k)*(70+Math.sin(k*10)*44),(1-e)*330,PPZ-(1-k)*70);}   // Pip tumbles out of the sky and lands at t=4
+  function mC(t,d){ // plink! Hello, I am Pip
+    mS();mSky(0);dHome();cakeOnTable();const B=q.buds,v=q.v,a=t-4,h=t-5.5;mLite(20,0,180,240,.15+.3*ss(3,4.4,t));
+    pFall(Math.min(t,4),v);const px=v.x,pz=v.z,py=a<0?v.y:a<1.3?Math.exp(-a*3.2)*Math.abs(Math.sin(a*6.5))*13:0,cy=Math.max(0,py-14);
+    pUp=.3;camAt(lerp(px,GC,.55),15+cy*.55,186,lerp(-.42,-.3,ss(0,d,t)),lerp(.1,-.1,sat(cy/300)),192+cy*.55,90+cy*.56,150+cy*.3);
+    const P=pip(px,py,pz,-.7,0);
+    if(a<0){P.up.rotation.z=t*5.5;P.eyes.scale.y=1.2;for(let j=1;j<10;j++){pFall(t-j*.06,v);pc(v.x+Math.sin(j*2.3)*2,v.y+5.3+Math.cos(j*1.7)*2,v.z,2.8*(1-j/10),j+t*3,0);}glint(0,px,py+5.3,pz,22*(1+.2*Math.sin(t*19)));}
+    else if(a<1.3){P.up.rotation.z=Math.exp(-a*2.4)*Math.sin(a*9)*.6;P.eyes.scale.y=.14;}
+    else if(h>0){pHop(P,h,.62,5);P.g.rotation.y=-.7+ss(0,.5,h)*TAU;sparkle(px,py+8,pz,6,475,20,1.5);}
+    for(let i=0;i<5;i++){const x=GC+(GS[i*2]-GC)*.74,z=GS[i*2+1],b=bud(B[i],x,0,z,lerp(-.5+(2-i)*.3,Math.atan2(px-x,pz-z),ss(.6,1.5,t)));b.g.position.y+=Math.abs(Math.sin(t*2.2+i*1.7))*.6;
+      if(a<0)lookUp(b,ss(.8,1.6,t)*sat(py/90));else{hop(b,t,4.02+i*.05,.4,8);if(a<1.6)wide(b);else b.up.rotation.x=.12;if(h>.4)hops(b,h+i*.2,.9,3.5,0);}}
+    eyes(B[4],a>0?1:.6);
+    burst(12,478,PPX,2,PPZ,a,60,70,.9,mq.pal.gold,1.3);burst(8,482,PPX,2,PPZ,a-.48,36,60,.7,mq.pal.gold,1);burst(10,486,PPX,12,PPZ,h,60,40,.9,mq.pal.gold,1.1);
+    flies(8,170,10,470);mX();
+  }
+  function mD(t,d){ // Pip was a little star, and very upset
+    mS();mSky(0);dHome();mLite(PPX,0,PPZ,160,.45);const B=q.buds,u=ss(0,d,t),sad=ss(2.1,3.3,t);
+    pUp=.3;camAt(PPX-3,8,PPZ,lerp(-.9,-.66,u),.06,lerp(78,62,u),lerp(44,36,u),lerp(60,50,u));
+    const P=pip(PPX,0,PPZ,-.7,sad);if(t<2){pHop(P,t,.66,3.4);sparkle(PPX,9,PPZ,6,490,22,1.3);}else{P.g.position.y+=0;P.up.rotation.y=Math.sin((t-2.2)*1.4)*.14*sad;pTear(P,t-3.5);}
+    glint(0,PPX-2,13,PPZ+3,12*arc(sat(t/1.6))*(1+.3*Math.sin(t*12)));
+    for(let i=0;i<5;i++){const x=GC+(GS[i*2]-GC)*.74,z=GS[i*2+1],b=bud(B[i],x,0,z,Math.atan2(PPX-x,PPZ-z));b.g.position.y+=Math.abs(Math.sin(t*2.2+i*1.7))*.5;b.up.rotation.x=.12;if(sad>.5)b.up.rotation.z=Math.sin(t*1.3+i)*.07;}
+    {const k=ss(3.2,4.6,t),b=bud(B[2],lerp(GC+(GS[4]-GC)*.74,PPX-30,k),0,lerp(GS[5],PPZ-32,k),.75);if(k>0&&k<1)walk(b,t*12);else if(k>=1){b.ar.position.set(9.4,9.6+Math.sin(t*5)*.6,4.5);b.up.rotation.z=-.08;}}
+    eyes(B[4],.65);mX();
+  }
+  function ePc(i,a,v){const an=i/12*TAU+.26+rr(i,500)*.3,e=1-Math.exp(-Math.max(0,a)*1.5),r=(250+rr(i,501)*330)*e;return v.set(Math.sin(an)*r*1.25,3000+Math.cos(an)*r*.62-Math.pow(Math.max(0,a),1.3)*(14+rr(i,502)*16)-e*60,60+rr(i,504)*60);}
+  function mE(t,d){ // the lamp has broken, and its star pieces have fallen all over the sky
+    mS();const tB=1.5,a=t-tB,k=a<0?1:0,u=ss(0,d,t),pb=ss(tB,tB+3.4,t),Y0=3000,v=q.v;
+    mSky(k*.6);lite(0,Y0,0,-.4,.5,.7,300,0xc8d6ff,lerp(.7,1,k),0x8a9ae0,0x2c3466,.6);
+    const L=lamp(0,Y0,0,1,k,a>0?Math.exp(-a*1.1)*Math.sin(a*6)*.16:Math.sin(t*1.1)*.02,a>0,1);if(a>0&&a<.5)L.mat.emissiveIntensity+=.5*arc(a/.5);
+    pUp=0;camAt(lerp(8,0,pb),Y0+lerp(8,-110,pb),0,lerp(.16,-.06,u),.02,lerp(300,1180,pb),lerp(200,700,pb),lerp(240,640,pb));
+    if(a>0)for(let i=0;i<12;i++){const e=1-Math.exp(-a*1.5),s=(9+6*e+rr(i,503)*6)*(1+.22*Math.sin(t*5+i*2));ePc(i,a,v);pc(v.x,v.y,v.z,s,a*(2.4-e*1.6)+i,Math.sin(t*1.3+i)*.5);
+      if(a<1.8)for(let j=1;j<4;j++){ePc(i,a-j*.07,v);pc(v.x,v.y,v.z,3.6-j*.8,j,0);}}
+    burst(18,506,0,Y0,62,a,150,40,1.1,mq.pal.gold,2);
+    for(let i=0;i<3;i++){ePc(i*4+1,a,v);glint(i,v.x,v.y,v.z+30,ss(1.6,2.6,a)*44*(1+.3*Math.sin(t*6+i*2)));}
+    if(a>0&&a<.5){fadeA=arc(a/.5)*.3;fadeC='#fff4d6';}else{fadeA=Math.max(1-ss(0,.6,t),ss(d-.5,d-.05,t));fadeC='#060a22';}mX();
+  }
+  function mF(t,d){ // without the star pieces the moon cannot shine. But the Buds have an idea
+    mS();mSky(0);dHome();cakeOnTable();mLite(20,0,140,300,.3);const u=ss(0,d,t),go=t-3.5,tn=ss(3.3,4,t);gCam(u,-26);skyLamp(t,0,1);
+    const B=gBuds(t,ss(.4,1.4,t)*.55+tn*.35,ss(1.8,2.6,t)*(1-tn)*.9);
+    for(let i=0;i<5;i++){const b=B[i];if(go>0){hop(b,t,3.55+i*.09,.45,9);armsUp(b,ss(0,.3,go-i*.09)*(1-ss(1.3,1.9,go)));if(go>.6)hops(b,go+i*.17,.7,4,0);}}
+    const P=pip(PPX,0,PPZ,lerp(PI-.5,-1.2,ss(3.7,4.3,t)),1-ss(3.8,4.5,t));P.up.rotation.x=lerp(-.3,0,tn)*ss(.3,1.2,t);pTear(P,t<3.4?t-.4:-1);if(go>1){pHop(P,go-1,.55,6);sparkle(PPX,9,PPZ,5,510,20,1.4);}
+    flies(10,150,8,465);fadeA=1-ss(0,.5,t);fadeC='#060a22';mX();
+  }
+  function mG(t,d){ // so the Buds packed the rocket. And a cake, of course
+    mS();mSky(0);dHome();mLite(70,0,70,320,.5);const B=q.buds,u=ss(0,d,t);
+    pUp=.3;camAt(lerp(64,84,u),lerp(44,52,u),RKZ,lerp(-.8,-.52,u),.08,lerp(300,330,u),lerp(200,230,u),230);
+    rocket(RKX,-1,RKZ,0,0,t>1.9);let cheer=0;
+    for(let n=0;n<5;n++){const i=PORD[n],te=.9+n*.75+(n===4?.8:0),k=(t-te)/.45,sp=n===4?30:44;cheer=Math.max(cheer,arc(sat((t-te)/.7)));if(k>=1)continue;const x=RKX-24-Math.max(0,te-t)*sp,z=RKZ+26,b=bud(B[i],x,0,z,PI/2);
+      if(k<0){walk(b,(t-te)*sp*.34);if(i===0){b.berries.visible=true;b.berries.position.set(0,9,10.5);hold(b);}if(i===1){b.sand.visible=true;b.sand.position.set(0,8.4,10.8);hold(b);}if(i===3){b.fork.visible=true;b.ar.position.set(9.6,16.4,2);b.fork.position.set(9.6,17.9,2.4);}}
+      else{b.g.position.set(lerp(x,RKX,k),8+arc(k)*26,lerp(z,RKZ+14,k));b.g.scale.setScalar(lerp(1,.4,k));armsUp(b,1);}
+      if(i===2){cakeHat(b);b.cake.rotation.z=.12+Math.sin(t*9)*.07;}if(i===4)eyes(b,.6);}
+    {const fl=ss(5.3,6.5,t),px=lerp(RKX-46,RKX-36,fl),py=lerp(20,60,fl)+Math.sin(t*2.6)*3+cheer*7,pz=lerp(RKZ+54,RKZ+40,fl),P=pip(px,py,pz,-.5,0);P.up.rotation.z+=Math.sin(t*9)*.14*cheer;sparkle(px,py+2,pz,6,515,18,1.3);}
+    {const b=bud(q.baby,RKX-74,0,RKZ+60,1.3);wave(b,1,t*10);hops(b,t,.6,5,0);}
+    flies(60,150,8,520);fadeA=Math.max(ss(.4,0,t)*.95,ss(d-.5,d-.05,t));fadeC='#060a22';mX();
+  }
+  function mH(t,d){ // the way: up the cloud stairs, past the crystal moon, the ice comet and the robot station to the star forge
+    mS();const u=t/d,e=ss(0,1,sat((t+.3)/9.6)),v=q.v;jSky(e);jSet();jp(e,v);const cx=v.x,cy=v.y+ss(9,d,t)*20;
+    lite(cx,cy,0,-.45,.6,.65,460,0xdfe6ff,.95,0x9aa8ff,0x3a3f78,.68);
+    pUp=.1;camAt(cx,cy,0,lerp(.12,-.1,u),.04,lerp(600,520,ss(8.5,d,t)),lerp(340,400,ss(8.5,d,t)),lerp(520,400,ss(8.5,d,t)));
+    lamp(FGX,FGY+FLY,FLZ,.6,0,Math.sin(t*1.1)*.03,1,0);
+    for(let j=0;j<4;j++){const x=PP[j*3],y=PP[j*3+1]+Math.sin(t*2+j)*4,z=PP[j*3+2];pc(x,y,z,15*(1+.12*Math.sin(t*5+j)),t*.9+j,Math.sin(t*1.2+j)*.6);if(Math.abs(y-cy)<260)glint(j%3,x,y,z+4,40*(1-Math.abs(y-cy)/260)*(1+.3*Math.sin(t*7+j)));}
+    for(let j=0;j<26;j++){const f=j/26+.02;if(f>e+.2)break;jp(f,v);pc(v.x+Math.sin(j*1.9)*14,v.y+Math.cos(j*2.3)*10,30,2.6*ss(e+.2,e+.12,f)*(1+.4*Math.sin(t*6+j)),j,0);}
+    fadeA=Math.max(1-ss(0,.7,t),ss(d-.6,d-.05,t));fadeC='#060a22';mX();
+  }
+  function mI(t,d){ // shall we help Pip? Up we go!
+    mS();mSky(0);dHome();const u=ss(0,d,t),tI=6.2,tU=6.8,y=t>tU?30*Math.pow(t-tU,2.2):0,rm=ss(5.4,tU,t)*(1-ss(tU,tU+1.2,t)*.6),wd=ss(4.7,6.5,t),up=Math.max(0,t-5.9);
+    mLite(90,y*.4,70,320,.5);q.sun.intensity+=.4*ss(tI,tU,t);
+    pUp=.3;camAt(lerp(92,80,wd)+Math.sin(t*49)*rm*.8,58+y*.45+Math.sin(t*57)*rm*.8,RKZ,lerp(-.4,-.6,u),lerp(.03,.08,wd),lerp(176,330,wd),lerp(124,240,wd)+y*.5,lerp(140,230,wd));
+    rocket(RKX+Math.sin(t*71)*rm*.6,y-1,RKZ,Math.sin(t*67)*.007*rm,ss(tI,tU+.3,t),1);
+    {const nd=arc(sat((t-2.2)/.5))+arc(sat((t-3)/.5)),px=RKX-44+up*6,py=62+Math.sin(t*2.6)*3+up*up*34,pz=RKZ+38,P=pip(px,py,pz,-.55,0);P.up.rotation.x=nd*.3;if(up>0){P.up.rotation.z=up*7;for(let j=1;j<9;j++){const w=Math.max(0,up-j*.05);pc(RKX-44+w*6+Math.sin(j*2.1)*2,62+w*w*34+5,pz,2.8*(1-j/9),j,0);}}else sparkle(px,py+2,pz,6,525,18,1.3);
+      if(up>0)glint(1,px,py+5,pz,16+up*14);}
+    {const b=bud(q.baby,RKX-74,0,RKZ+60,1.3);wave(b,1,t*10);hops(b,t,.6,5,0);if(t>tU)lookUp(b,1);}
+    puffs(RKX,0,RKZ,t-tI-.1,20);if(y>0)trail(RKX,y,RKZ,Math.min(y,170),8,11);if(t>tI)glint(0,RKX,y+6,RKZ+10,(20+70*ss(tI,tU,t))*(1+.2*Math.sin(t*23)));
+    flies(60,150,8,520);titleA=sat((t-7.7)/.7);fadeA=Math.max(ss(.6,0,t)*.95,ss(d-.6,d-.05,t));fadeC='#060a22';mX();
+  }
+
+  /* ---------- the ending of The Moon Lamp ---------- */
+  function nA(t,d){ // the way once more, with the rocket: at every place another star piece joins its tail
+    mS();const u=t/d,e=lerp(.03,.88,u),v=q.v;jSky(e);jSet();jp(e+.012,v);const ax=v.x,ay=v.y;jp(e,v);const x=v.x,y=v.y;
+    lite(x,y,0,-.45,.6,.65,460,0xdfe6ff,.95,0x9aa8ff,0x3a3f78,.68);
+    pUp=.1;camAt(x,y+16,0,lerp(.1,-.08,u),.04,560,330,480);
+    rocket(x,y,30,Math.atan2(x-ax,ay-y),.8,1,.5);glint(0,x-(ax-x)*1.2,y-(ay-y)*1.2,36,30*(1+.2*Math.sin(t*29)));
+    for(let i=1;i<8;i++){jp(e-i*.011,v);const f=i/8,s=7*(.5+f)*(1-f*f);bit(v.x+Math.sin(i*2+t*3)*3*f,v.y-8,30+Math.cos(i*3)*3*f,s,s*.85,s,0,0,q.pal.smoke[i%2]);}
+    for(let j=0;j<4;j++){const th=(j+1)*.2-.03,x2=PP[j*3],y2=PP[j*3+1],z2=PP[j*3+2];
+      if(e<th){pc(x2,y2+Math.sin(t*2+j)*4,z2,15,t*.9+j,Math.sin(t*1.2+j)*.6);if(Math.abs(y2-y)<240)glint(1+j%2,x2,y2,z2+4,56*(1-Math.abs(y2-y)/240)*(1+.3*Math.sin(t*7+j)));}
+      else{const k=sat((e-th)/.035);jp(e-.05-j*.024,v);pc(lerp(x2,v.x,k)+Math.sin(t*5+j*2)*5,lerp(y2,v.y,k)+Math.cos(t*4+j)*5,lerp(z2,30,k),lerp(15,9,k),t*3+j,0);}}
+    {jp(e-.05+.024,v);pc(v.x+Math.sin(t*5-2)*5,v.y+Math.cos(t*4-1)*5,30,9,t*3,0);}
+    lamp(FGX,FGY+FLY,FLZ,.6,0,Math.sin(t*1.1)*.03,1,0);
+    fadeA=Math.max(1-ss(0,.8,t),ss(d-.5,d-.05,t));fadeC='#060a22';mX();
+  }
+  function nB(t,d){ // every single star piece
+    mS();fSet(0);const B=fBuds(t),u=ss(0,d,t);
+    pUp=.3;camAt(FGX+8,FGY+20,BWZ,lerp(.3,.06,u),.15,lerp(260,224,u),lerp(124,108,u),lerp(190,168,u));
+    lamp(FGX,FGY+FLY,FLZ,.6,0,Math.sin(t*1.1)*.03,1,0);bowl(t,0,7);glint(0,FGX,FGY+24,BWZ+6,15*(1+.25*Math.sin(t*6)));sparkle(FGX,FGY+30,BWZ,8,530,44,1.6);
+    for(let i=0;i<5;i++){hops(B[i],t+i*.23,1,5,0);if(i!==2)armsUp(B[i],.5+.5*Math.sin(t*5.4+i*1.3));}
+    const P=pip(FGX+ANX,FGY+23,ANZ,-.5,0);pHop(P,t,.7,5);P.g.rotation.y=-.5+ss(1.6,2.3,t)*TAU;
+    fadeA=1-ss(0,.6,t);fadeC='#060a22';mX();
+  }
+  const TJ=[3.5,4.2,4.9,5.65,5.9,6.15,6.4];   // when the pieces reach the lamp: one, two, three, and then the rest in a hurry
+  function nC(t,d){ // one, two, three: the pieces fly up into the lamp
+    mS();const B=fBuds(t),u=ss(0,d,t),v=q.v;let got=0;
+    pUp=.2;camAt(FGX+4,FGY+82,0,lerp(.16,-.06,u),.05,lerp(330,350,u),lerp(230,244,u),250);
+    for(let j=0;j<7;j++){const k=(t-TJ[j]+.7)/.7,a=j*2.4,bx=FGX+Math.cos(a)*9,by=FGY+15+(j%3)*4.4,bz=BWZ+Math.sin(a)*6;slot(j,v);
+      if(k<=0)pc(bx,by+Math.sin(t*2+j)*.7,bz,5.6,t*.8+j,Math.sin(t+j)*.5);
+      else if(k<1){const e=k*k*(3-2*k);pc(lerp(bx,v.x,e)+Math.sin(k*PI)*(j%2?-40:40),lerp(by,v.y,e)+arc(k)*20,lerp(bz,v.z,e),lerp(5.6,7,arc(k)),t*9,0);for(let n=1;n<4;n++){const k2=Math.max(0,k-n*.06),e2=k2*k2*(3-2*k2);pc(lerp(bx,v.x,e2)+Math.sin(k2*PI)*(j%2?-40:40),lerp(by,v.y,e2)+arc(k2)*20,lerp(bz,v.z,e2),2.6-n*.6,n,0);}}
+      else{got++;pc(v.x,v.y,v.z,5*(1+.5*Math.exp(-(t-TJ[j])*5)),j,0);burst(7,540+j*4,v.x,v.y,v.z,t-TJ[j],50,30,.7,mq.pal.gold,1.1);}
+      {const b=B[j%5],tt=TJ[j]-.78;if(t>tt-.1&&t<tt+.8){hop(b,t,tt,.4,7);armsUp(b,arc(sat((t-tt+.1)/.7)));}}}
+    fSet(got*.03);const L=lamp(FGX,FGY+FLY,FLZ,.6,got*.035,Math.sin(t*1.1)*.03,got<7,0);
+    for(let i=0;i<5;i++)lookUp(B[i],ss(2.6,3.4,t)*.8);
+    const P=pip(FGX+ANX,FGY+23,ANZ,-.4,0);pHop(P,t,.7,3+got);
+    mX();
+  }
+  function nD(t,d){ // Now! And the moon lamp begins to glow
+    mS();const B=fBuds(t),l=t-1.9,k=l<0?.25:.25+.75*ss(0,1.5,l)+.3*arc(sat(l/2.2)),kc=sat(k),v=q.v,u=ss(0,d,t);fSet(l<0?.2:kc);
+    const P=pip(FGX+ANX,FGY+23,ANZ,-.45,0);
+    if(l<-.15){pUp=.3;camAt(FGX+ANX,FGY+31,ANZ,lerp(-.3,-.14,t/1.8),.2,96,54,78);
+      P.g.position.y+=arc(sat((t-.45)/.6))*15;P.up.rotation.z=ss(.45,1.05,t)*TAU;if(t>.45&&t<1.2)P.eyes.scale.set(1.15,1.2,1);sparkle(FGX+ANX,FGY+34,ANZ,8,560,26,1.6);}
+    else{const pb=ss(0,4.4,l);pUp=.2;camAt(FGX+2,FGY+lerp(98,84,pb),0,lerp(-.12,.1,pb),lerp(-.06,.03,pb),lerp(250,360,pb),lerp(176,250,pb),lerp(200,256,pb));pHop(P,l,.6,7);}
+    lamp(FGX,FGY+FLY,FLZ,.6,k,Math.sin(t*1.1)*.03,0,0);
+    for(let j=0;j<7;j++){slot(j,v);pc(v.x,v.y,v.z,5*(1-ss(0,.8,l)),j+Math.max(0,l)*6,0);}
+    if(l>0){glint(0,FGX,FGY+FLY,FLZ+34,220*arc(sat(l/2))+46*kc*(1+.12*Math.sin(t*5)));
+      for(let i=0;i<16;i++){const a=i/16*TAU+rr(i,570),e=1-Math.exp(-l*1.4),r=40+e*(120+rr(i,571)*110);pc(FGX+Math.cos(a)*r,FGY+FLY+Math.sin(a)*r*.8-l*l*5,FLZ+40,6.5*(1-ss(1.2,3.2,l))*(1+.3*Math.sin(t*8+i)),l*3+i,0);}
+      burst(26,575,FGX,FGY+FLY,FLZ+36,l-.2,190,30,2,mq.pal.gold,2.2);
+      for(let i=0;i<5;i++){const b=B[i];lookUp(b,.7);if(l>.7){hops(b,l+i*.17,.7,8,0);armsUp(b,1,Math.sin(t*12+i)*.6);wide(b);}}
+      if(l<1.3){fadeA=arc(sat(l/1.3))*.4;fadeC='#fff2c8';}}
+    else for(let i=0;i<5;i++){B[i].g.rotation.y=lerp(B[i].g.rotation.y,Math.atan2(ANX-FB[i*2],ANZ-FB[i*2+1]),.7);wide(B[i]);}
+    if(l>1.3){fadeA=ss(d-.5,d-.05,t);fadeC='#fff2c8';}mX();
+  }
+  function nE(t,d){ // it shone over the clouds, over the sea and over Buddletop
+    mS();const u=ss(0,d,t),k=ss(.4,4.2,t),p=vw<vh;mSky(1);dHome();cakeOnTable();mWarm(0,0,0,330);q.sun.intensity*=lerp(.5,1,k);q.hemi.intensity*=lerp(.8,1,k);
+    skyLamp(t,1,0);mq.sea.visible=true;mq.sea.position.set(MLX,-760,0);mq.glit.count=Math.floor(80*ss(.6,4.6,t));mq.glit.material.opacity=.55+.2*Math.sin(t*3);
+    camLk(lerp(MLX*.4,70,u),lerp(MLY*.8,340,u),lerp(-300,p?1050:820,u),lerp(MLX,-90,u),lerp(MLY,p?150:130,u),lerp(MLZ,-420,u),p?62:50);
+    glint(0,MLX,MLY,MLZ+170,300*(1-.5*u)*(1+.06*Math.sin(t*3)));
+    for(let i=0;i<10;i++){const f=(t*.16+rr(i,580))%1;pc(lerp(MLX,(rr(i,581)-.5)*500,f),lerp(MLY-120,30,f),lerp(MLZ+200,(rr(i,582)-.5)*400,f),11*arc(f),t+i,0);}
+    fadeA=Math.max(1-ss(0,.6,t),ss(d-.45,d-.05,t)*.9);fadeC=t<1?'#fff2c8':'#0a1030';mX();
+  }
+  const psk=v=>v.set(MLX-250,MLY+120,MLZ);   // Pip's place in the sky, right next to the moon
+  function nF(t,d){ // good night, moon!
+    mS();mSky(1);dHome();cakeOnTable();mWarm(20,0,140,300);const u=ss(0,d,t);gCam(u,-26);skyLamp(t,1,0);
+    const B=gBuds(t,0,.9);for(let i=0;i<5;i++){const b=B[i];if(i===3){hops(b,t,.7,6,0);armsUp(b,1,Math.sin(t*10)*.9);}else if(t>1.6+i*.15)wave(b,i%2?1:-1,t*9+i);}
+    const P=pip(PPX,0,PPZ,PI-.4,0);P.up.rotation.x=-.3;pHop(P,t,.8,2.5);sparkle(PPX,9,PPZ,5,590,20,1.3);
+    flies(10,150,7,465);fadeA=1-ss(0,.5,t);fadeC='#0a1030';mX();
+  }
+  function pRise(k,v){psk(v);const e=k*k*(3-2*k),w=Math.sin(k*11)*(1-k)*60;return v.set(lerp(PPX,v.x,e)+w,lerp(12,v.y,Math.pow(k,1.5)),lerp(PPZ,v.z,e*e));}
+  function nG(t,d){ // Pip goes back into the sky, right next to the moon
+    mS();mSky(1);dHome();cakeOnTable();mWarm(20,0,140,300);const u=ss(0,d,t),v=q.v,k=sat((t-1.3)/3),tw=t-4.3;gCam(1,-26+u*30);skyLamp(t,1,0);
+    const B=gBuds(t,ss(0,.5,t)*(1-ss(1.2,1.8,t))*.5,.9*ss(1.3,2,t));for(let i=0;i<5;i++){const b=B[i];if(t>1.5)wave(b,i%2?1:-1,t*9+i);if(t>1.5&&i%2===0)hops(b,t+i*.2,.8,4,0);}
+    if(k<=0){const P=pip(PPX,0,PPZ,lerp(PI-.4,-1.2,ss(.1,.5,t)),0);pHop(P,t,.55,6);P.g.rotation.y+=ss(.6,1.2,t)*TAU;sparkle(PPX,9,PPZ,6,590,20,1.4);}
+    else if(k<1){pRise(k,v);const x=v.x,y=v.y,z=v.z,P=pip(x,y,z,PI,0);P.g.scale.setScalar(P.s*(1+k*10));P.up.rotation.z=k*20;glint(0,x,y+5,z,lerp(16,70,k)*(1+.2*Math.sin(t*17)));
+      for(let j=1;j<12;j++){pRise(Math.max(0,k-j*.018),v);pc(v.x+Math.sin(j*2.3)*2*(1+k*8),v.y+5+Math.cos(j*1.7)*2*(1+k*8),v.z,(2.6+k*16)*(1-j/12),j+t*3,0);}}
+    else{psk(v);const s=1+.3*Math.sin(t*7)+.15*Math.sin(t*17);glint(0,v.x,v.y,v.z,(90+130*arc(sat(tw/.8)))*s);glint(1,v.x,v.y,v.z,40*(2-s));pc(v.x,v.y,v.z,26,Math.sin(t*2)*.2,0);burst(14,595,v.x,v.y,v.z,tw,260,0,1.2,mq.pal.gold,9);}
+    flies(10,150,7,465);mX();
+  }
+  function nH(t,d){ // and every night Pip twinkles down at the Buds
+    mS();mSky(1);dHome();cakeOnTable();mWarm(0,0,0,330);const u=ss(0,d,t),v=q.v,p=vw<vh;mq.sea.visible=true;mq.sea.position.set(MLX,-760,0);mq.glit.count=80;mq.glit.material.opacity=.55+.2*Math.sin(t*3);
+    lamp(MLX,MLY,MLZ,LS,1,Math.sin(t*.9)*.02,0,1).g.rotation.y=PI;const x=MLX+270,y=MLY+90,z=MLZ;
+    camLk(lerp(x+170,x+130,u),lerp(y+100,y+120,u),z-lerp(430,520,u),lerp(x-(p?-10:70),x-(p?-30:40),u),lerp(y-70,y-110,u),z+300,p?62:48);
+    const P=pip(x,y-26+Math.sin(t*1.6)*4,z,PI+.25,0),wk=arc(sat((t-2.6)/.5));P.g.scale.setScalar(P.s*6);P.up.rotation.x=.3;P.up.rotation.z=Math.sin(t*1.3)*.12;P.eyes.scale.y=Math.min(P.eyes.scale.y,1-.85*wk);P.halo.scale.multiplyScalar(1.3+.5*wk);
+    glint(0,x,y+6,z-30,(70+90*wk)*(1+.2*Math.sin(t*7)));sparkle(x,y,z-20,10,600,150,7);
+    fadeA=Math.max(1-ss(0,.6,t),ss(d-.5,d-.05,t));fadeC='#0a1030';mX();
+  }
+  function nI(t,d){ // good night, little Buds. One more story!
+    mS();mSky(.5);dHome();cakeOnTable();mWarm(0,0,30,300);q.sun.intensity*=.4;q.hemi.intensity*=.62;const B=q.buds,u=ss(0,d,t),w=t-4.3;
+    pUp=.3;camAt(0,lerp(24,21,u),38,lerp(-.24,.1,u),lerp(.22,.18,u),lerp(220,176,u),lerp(126,104,u),lerp(160,136,u));
+    for(let i=0;i<5;i++){const b=bud(B[i],TS[i*3],0,TS[i*3+1],TS[i*3+2]);
+      if(i===1&&w>0){hop(b,t,4.32,.42,11);wide(b);armsUp(b,ss(0,.25,w),Math.sin(t*12)*.6);if(w>.8)hops(b,w,.6,6,0);}
+      else if(i===0&&w>.5){eyes(b,.5+.5*ss(.5,.9,w));b.g.rotation.y=lerp(TS[2],Math.atan2(TS[3]-TS[0],TS[4]-TS[1]),ss(.6,1.2,w));}
+      else{eyes(b,.1);b.up.rotation.x=.2;b.up.rotation.z=Math.sin(t*.9+i*2)*.04;sq(b,1+.04*Math.sin(t*1.7+i*1.3));}}
+    {const b=bud(q.baby,-72,0,34,1.2);eyes(b,.1);b.up.rotation.x=.2;sq(b,1+.04*Math.sin(t*1.7+2));}
+    for(let i=0;i<4;i++){if(i===1&&w>0)continue;const f=(t*.3+i*.31)%1;pc(TS[i*3]+6+f*9,24+f*16,TS[i*3+1],2.2*arc(f),f*2,0);}
+    burst(12,610,TS[3],24,TS[4],w,70,60,.9,mq.pal.gold,1.3);
+    flies(0,60,9,615);fadeA=Math.max(1-ss(0,.7,t),ss(d-1,d-.1,t));fadeC='#0a1030';mX();
+  }
+
   /* ---------- timelines ---------- */
   const anchor={
     pop:v=>v.set(-66,58,100),whee:v=>v.set(q.bal.g.position.x,q.bal.g.position.y+52,0),
     go:v=>v.copy(q.buds[3].g.position).setY(q.buds[3].g.position.y+34),hello:v=>v.set(4,40,34),pop2:v=>v.set(FX,34,FZ),cake:v=>v.set(0,52,36),
     inv:v=>v.set(38,38,58),win:v=>v.set(0,92,21),rkt:v=>v.copy(q.rk.g.position).setY(q.rk.g.position.y+170),
-    crack:v=>v.set(EGX,EGY+36,EGZ),rori:v=>v.copy(dq.ro.g.position).setY(dq.ro.g.position.y+34),slide:v=>q.buds[2].g.getWorldPosition(v).setY(v.y+34)
+    crack:v=>v.set(EGX,EGY+36,EGZ),rori:v=>v.copy(dq.ro.g.position).setY(dq.ro.g.position.y+34),slide:v=>q.buds[2].g.getWorldPosition(v).setY(v.y+34),
+    pip:v=>v.copy(mq.pip.g.position).setY(mq.pip.g.position.y+17),mwin:v=>v.copy(q.rk.g.position).setY(q.rk.g.position.y+84).setZ(q.rk.g.position.z+21),b1:v=>v.copy(q.buds[1].g.position).setY(q.buds[1].g.position.y+34)
   };
   const DEF={
     intro:{shots:[[i1,7.5],[i2,10.5],[i3a,5.5],[i3b,4],[i3c,5.5],[i4a,4.5],[i4b,5.2],[i5,8],[i6a,4],[i6b,8.6],[i7a,6],[i7b,5.6]],
@@ -5416,7 +5755,16 @@ const MOVIE=(()=>{
     dend:{shots:[[eA,4.9],[eB,5.2],[eC,6.8],[eD,6],[eE,4.4],[eF,9.6],[eG,5.6],[eH,6.8]],
       subs:[[0,.7,4.6,48],[1,.2,4.5,49],[2,1.2,3.9,50],[3,.5,5.4,52],[4,.6,3.9,53],[5,.3,4.9,54],[6,.6,5,56],[7,.4,3.1,57]],
       bubs:[[2,4,6.5,51,'rori',0],[5,5.2,7.9,55,'slide',0],[7,3.3,5.9,58,'slide',0]],
-      cues:[[0,.3,'hopS'],[0,1.3,'hopS'],[0,2.3,'hopS'],[0,3.3,'hopS'],[1,1.6,'rumble'],[1,4.2,'shine'],[2,3.1,'mama'],[2,4,'chirp'],[3,2.3,'shine'],[3,2.8,'mama'],[4,1.3,'mama'],[5,.6,'shine'],[5,5,'slide'],[5,5.42,'slide'],[5,5.84,'slide'],[5,6.26,'slide'],[5,6.68,'slide'],[6,.5,'ding'],[7,3.3,'cake'],[7,3.5,'chirp']]}
+      cues:[[0,.3,'hopS'],[0,1.3,'hopS'],[0,2.3,'hopS'],[0,3.3,'hopS'],[1,1.6,'rumble'],[1,4.2,'shine'],[2,3.1,'mama'],[2,4,'chirp'],[3,2.3,'shine'],[3,2.8,'mama'],[4,1.3,'mama'],[5,.6,'shine'],[5,5,'slide'],[5,5.42,'slide'],[5,5.84,'slide'],[5,6.26,'slide'],[5,6.68,'slide'],[6,.5,'ding'],[7,3.3,'cake'],[7,3.5,'chirp']]},
+    mintro:{shots:[[mA,7],[mB,5.2],[mC,8.4],[mD,6.2],[mE,8.4],[mF,5.8],[mG,7.2],[mH,12.8],[mI,10.6]],
+      subs:[[0,.9,6,59],[1,.5,4.6,60],[2,.4,4.9,61],[3,.5,5.4,63],[4,.5,7.9,64],[5,.4,5.2,65],[6,.5,6,66],[7,.4,6.5,67],[7,6.8,12.4,68],[8,.6,5.1,69]],
+      bubs:[[2,5.5,8,62,'pip',0],[8,5.3,7.5,70,'mwin',0]],
+      cues:[[0,1,'ding'],[0,2.55,'flick'],[0,2.95,'flick'],[0,3.4,'down'],[0,3.8,'twinkle'],[1,2.4,'twinkle'],[2,1.2,'twinkle'],[2,4,'plink'],[2,4.48,'plink2'],[2,5.5,'pipS'],[3,.5,'twinkle'],[3,2.3,'sad'],[4,1.5,'tap'],[4,1.55,'down'],[4,2.4,'twinkle'],[4,3.6,'twinkle'],[5,3.55,'hopS'],[5,4.5,'pipS'],
+        [6,.9,'hopS'],[6,1.65,'hopS'],[6,2.4,'hopS'],[6,3.15,'hopS'],[6,4.7,'hopS'],[6,5.6,'twinkle'],[7,.3,'whoosh'],[7,1.6,'twinkle'],[7,3.9,'shine'],[7,5.4,'shine'],[7,6.7,'shine'],[7,9.6,'ding'],[8,2.2,'pipS'],[8,5.3,'pop'],[8,5.45,'rumble'],[8,6.8,'blast'],[8,7.7,'title']]},
+    mend:{shots:[[nA,8.2],[nB,5.4],[nC,7.4],[nD,6.8],[nE,6.4],[nF,4.2],[nG,6],[nH,5.4],[nI,7.6]],
+      subs:[[0,.5,7.7,72],[1,.4,5,73],[2,.4,6,74],[3,2.7,6.4,76],[4,.5,5.9,77],[6,.5,5.3,79],[7,.5,4.9,80],[8,.6,3.5,81]],
+      bubs:[[3,.5,1.9,75,'pip',0],[5,.8,3.5,78,'go',0],[8,4.3,6.8,82,'b1',0]],
+      cues:[[0,.2,'whoosh'],[0,1.55,'shine'],[0,3.45,'shine'],[0,5.4,'shine'],[0,7.3,'shine'],[1,.5,'twinkle'],[1,1.7,'pipS'],[2,3.5,'n1'],[2,4.2,'n2'],[2,4.9,'n3'],[2,5.65,'n4'],[3,.5,'pipS'],[3,1.9,'glow'],[3,3.4,'shine'],[4,.6,'shine'],[4,3.2,'ding'],[5,.8,'hopS'],[5,1.5,'hopS'],[6,.5,'pipS'],[6,1.3,'whoosh'],[6,4.3,'ding'],[6,4.4,'twinkle'],[7,1,'twinkle'],[7,2.6,'pipS'],[8,.6,'lull'],[8,4.3,'pop'],[8,4.4,'hopS']]}
   };
   const snd={
     ding(){const t=AC.currentTime;harp(88,t,.13,3.2);harp(100,t+.01,.04,2.2);},
@@ -5435,7 +5783,18 @@ const MOVIE=(()=>{
     crack(){noise(.12,.3,2400,.8);noise(.22,.2,900,.7);tone(900,.06,'square',.06);},
     chirp(){tone(900,.12,'sine',.14,0,1.5);tone(1200,.16,'sine',.14,.14,1.35);},
     mama(){tone(150,.7,'triangle',.16,0,1.3);tone(196,.8,'sine',.1,.25,.8);},
-    slide(){tone(900,.9,'sine',.07,0,.35);noise(.8,.05,1200,.6);}
+    slide(){tone(900,.9,'sine',.07,0,.35);noise(.8,.05,1200,.6);},
+    plink(){const t=AC.currentTime;tone(1568,.22,'sine',.16,0,1.02);tone(2349,.3,'sine',.08,.05);harp(96,t,.07,1.4);},
+    plink2(){tone(1760,.16,'sine',.09,0,1.02);tone(2637,.2,'sine',.04,.04);},
+    flick(){tone(1900,.03,'square',.03);tone(1500,.04,'square',.025,.06);},
+    down(){tone(540,1,'sine',.12,0,.28);tone(405,1.2,'triangle',.05,.06,.3);},
+    twinkle(){const t=AC.currentTime;harp(96,t,.045,1.4);harp(103,t+.11,.04,1.6);harp(100,t+.22,.03,1.6);},
+    pipS(){tone(1320,.09,'sine',.1,0,1.25);tone(1760,.13,'sine',.1,.1,1.12);},
+    sad(){tone(880,.5,'sine',.09,0,.7);tone(660,.6,'sine',.07,.35,.75);},
+    n1(){const t=AC.currentTime;harp(79,t,.12,2.2);harp(91,t,.04,1.6);},n2(){const t=AC.currentTime;harp(81,t,.12,2.2);harp(93,t,.04,1.6);},n3(){const t=AC.currentTime;harp(84,t,.13,2.4);harp(96,t,.05,1.8);},
+    n4(){const t=AC.currentTime;[86,88,91,96].forEach((n,i)=>harp(n,t+i*.25,.09,2));},
+    glow(){const t=AC.currentTime;[48,60,64,67,72].forEach(n=>strings(n,t,3.4,.03,1));[72,76,79,84,88,91,96].forEach((n,i)=>harp(n,t+.1+i*.14,.09,2.8));swell(t,1.5,.035);},
+    lull(){const t=AC.currentTime;[79,76,72,67].forEach((n,i)=>harp(n,t+i*.42,.07,2.6));}
   };
   function compile(k){const D=DEF[k];if(D.t0)return D;let t=0;D.t0=[];for(const s of D.shots){D.t0.push(t);t+=s[1];}D.dur=t;
     for(const a of[D.subs,D.bubs,D.cues]){for(const s of a){const o=D.t0[s[0]];s[1]+=o;if(a!==D.cues)s[2]+=o;}}return D;}
@@ -5470,7 +5829,7 @@ const MOVIE=(()=>{
     if(api.on)finish();
     kind=k;done=onDone||null;
     if(!DEF[k]||!R||!$('mv')){const cb=done;done=null;if(cb)cb();return;}
-    const dino=k==='dintro'||k==='dend';if(!q)build();if(dino&&!dq)buildD();if(!el)dom();$('mvTSub').textContent=tr(dino?77:64);
+    const dino=k==='dintro'||k==='dend',moon=k==='mintro'||k==='mend';if(!q)build();if(dino&&!dq)buildD();if(moon&&!mq)buildM();if(!el)dom();$('mvTSub').textContent=tr(moon?84:dino?77:64);
     const D=compile(kind);shots=D.shots;subs=D.subs;bubs=D.bubs;cues=D.cues;dur=api._dur=D.dur;mt=0;prevT=0;curShot=0;
     resetUi();el.root.hidden=false;safeT=parseFloat(getComputedStyle(el.skip).top)||10;api.on=true;
   }
