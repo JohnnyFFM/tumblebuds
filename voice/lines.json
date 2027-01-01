@@ -228,6 +228,98 @@
    "AGAIN!",
    "bud"
   ],
+  "m59": [
+   "One night, the Buds looked up. The moon was gone!",
+   "nar"
+  ],
+  "m60": [
+   "No moon. No moonlight. Only dark.",
+   "nar"
+  ],
+  "m61": [
+   "Then something small came tumbling down. Plink!",
+   "nar"
+  ],
+  "m62": [
+   "Hello! I am Pip!",
+   "pip"
+  ],
+  "m63": [
+   "Pip was a little star. And Pip was very upset.",
+   "nar"
+  ],
+  "m64": [
+   "The moon lamp has broken! Its star pieces have fallen all over the sky.",
+   "nar"
+  ],
+  "m65": [
+   "Without the star pieces, the moon cannot shine.",
+   "nar"
+  ],
+  "m66": [
+   "So the Buds packed the rocket. And a cake, of course.",
+   "nar"
+  ],
+  "m67": [
+   "Up the cloud stairs, past the ice comet and the robot station...",
+   "nar"
+  ],
+  "m68": [
+   "...all the way to the star forge, where the lamp can be mended.",
+   "nar"
+  ],
+  "m69": [
+   "Shall we help Pip find the star pieces?",
+   "nar"
+  ],
+  "m70": [
+   "Up we go!",
+   "bud"
+  ],
+  "m72": [
+   "Up the cloud stairs, over the moon, past the comet and through the robot station...",
+   "nar"
+  ],
+  "m73": [
+   "The Buds had found every single star piece.",
+   "nar"
+  ],
+  "m74": [
+   "In the star forge, they put them together. One, two, three...",
+   "nar"
+  ],
+  "m75": [
+   "Now!",
+   "pip"
+  ],
+  "m76": [
+   "And the moon lamp began to glow.",
+   "nar"
+  ],
+  "m77": [
+   "It shone over the clouds, over the sea, and over Buddletop.",
+   "nar"
+  ],
+  "m78": [
+   "Good night, moon!",
+   "bud"
+  ],
+  "m79": [
+   "Pip went back into the sky, right next to the moon.",
+   "nar"
+  ],
+  "m80": [
+   "And every night, Pip twinkles down at the Buds.",
+   "nar"
+  ],
+  "m81": [
+   "Good night, little Buds.",
+   "nar"
+  ],
+  "m82": [
+   "One more story!",
+   "bud"
+  ],
   "o0": [
    "Hello, beach! Let’s get everybody off the balloon.",
    "nar"
@@ -660,6 +752,246 @@
    "Rori is home!",
    "nar"
   ],
+  "s_o0": [
+   "Look, a star piece! Pip makes a bridge of starlight over the gap.",
+   "nar"
+  ],
+  "s_o1": [
+   "Some clouds are bouncy! Where one is missing, put your own.",
+   "nar"
+  ],
+  "s_o2": [
+   "The star piece is behind us! One Bud has to turn around.",
+   "nar"
+  ],
+  "s_o3": [
+   "A star piece sits on top of the cloud tower. Who climbs up, and who digs through?",
+   "nar"
+  ],
+  "s_o4": [
+   "A gap, a step, and a star piece up in the air. Take your time and choose.",
+   "nar"
+  ],
+  "s_o5": [
+   "Two star pieces, one to the left and one to the right. You do not need every card!",
+   "nar"
+  ],
+  "s_o6": [
+   "On the moon, everything is light as a feather. Rocket jumps go extra far!",
+   "nar"
+  ],
+  "s_o7": [
+   "Crystal is much too hard to dig. We have to go over it!",
+   "nar"
+  ],
+  "s_o8": [
+   "That is a long way down. Dig a hole in the right spot, and the star piece is on the way.",
+   "nar"
+  ],
+  "s_o9": [
+   "Bounce, build or climb? There are three ways up. Which one gets everybody there?",
+   "nar"
+  ],
+  "s_o10": [
+   "One star piece to the left, one on top of the crystal. Bubbles float very high here!",
+   "nar"
+  ],
+  "s_o11": [
+   "A wall, a wide gap and a crystal. One star piece hangs in the air. Who jumps for it?",
+   "nar"
+  ],
+  "s_o12": [
+   "Brr! Ice is too hard to dig. But look, there is a patch of snow.",
+   "nar"
+  ],
+  "s_o13": [
+   "Three gaps, and a star piece high above the last one. Which bridge goes where?",
+   "nar"
+  ],
+  "s_o14": [
+   "A slide through the snow! But not too early, there is ice underneath.",
+   "nar"
+  ],
+  "s_o15": [
+   "Two floors of ice, and each has one plug of snow. Find them and dig!",
+   "nar"
+  ],
+  "s_o16": [
+   "Bouncy clouds carry us up the ice stairs. But one is missing!",
+   "nar"
+  ],
+  "s_o17": [
+   "Snow, ice and a gap. One star piece lies on top of the ice block.",
+   "nar"
+  ],
+  "s_o18": [
+   "The door is shut. The button that opens it is up on the box behind us.",
+   "nar"
+  ],
+  "s_o19": [
+   "Two doors and two buttons. Each button has the colour of its door.",
+   "nar"
+  ],
+  "s_o20": [
+   "Careful! This button opens the floor. Can we get past without stepping on it?",
+   "nar"
+  ],
+  "s_o21": [
+   "We are upstairs, and the way out is downstairs. This button opens a door in the floor!",
+   "nar"
+  ],
+  "s_o22": [
+   "The button for the first gate is behind the gate. Somebody has to climb over!",
+   "nar"
+  ],
+  "s_o23": [
+   "One button is good and one is bad. And a star piece sits on top of the box.",
+   "nar"
+  ],
+  "s_o24": [
+   "Welcome to the star forge! The button for the gate is high up. A bubble can get there.",
+   "nar"
+  ],
+  "s_o25": [
+   "Bouncy clouds over the gold. An anvil is in the way, with a star piece on top.",
+   "nar"
+  ],
+  "s_o26": [
+   "Down through the chimney, floor by floor. Where is the soft spot?",
+   "nar"
+  ],
+  "s_o27": [
+   "One star piece is on top and one is deep inside. Iron runs through the hill, so slide on the right side!",
+   "nar"
+  ],
+  "s_o28": [
+   "Three star pieces! Take your time. Pip believes in you.",
+   "nar"
+  ],
+  "s_o29": [
+   "There is the moon lamp! The last three star pieces, and everything we have learned.",
+   "nar"
+  ],
+  "s_e0": [
+   "One star piece found! Pip is twinkling.",
+   "nar"
+  ],
+  "s_e1": [
+   "Boing, boing, up we go!",
+   "nar"
+  ],
+  "s_e2": [
+   "There and back again. Well turned!",
+   "nar"
+  ],
+  "s_e3": [
+   "One over, the rest through. Clever!",
+   "nar"
+  ],
+  "s_e4": [
+   "Step by step, all the way up!",
+   "nar"
+  ],
+  "s_e5": [
+   "The clouds are behind us. Next stop: the moon!",
+   "nar"
+  ],
+  "s_e6": [
+   "Whoosh! What a jump.",
+   "nar"
+  ],
+  "s_e7": [
+   "Up and over. The crystal did not mind.",
+   "nar"
+  ],
+  "s_e8": [
+   "Soft landing in the moon dust!",
+   "nar"
+  ],
+  "s_e9": [
+   "Everybody is up. Good choice!",
+   "nar"
+  ],
+  "s_e10": [
+   "Shh. The crater is still asleep.",
+   "nar"
+  ],
+  "s_e11": [
+   "The moon was fun. Now, catch that comet!",
+   "nar"
+  ],
+  "s_e12": [
+   "Through the snow and out. Well spotted!",
+   "nar"
+  ],
+  "s_e13": [
+   "Dry feet and a star piece!",
+   "nar"
+  ],
+  "s_e14": [
+   "Wheee! Right past the ice.",
+   "nar"
+  ],
+  "s_e15": [
+   "Pop, pop, through both floors!",
+   "nar"
+  ],
+  "s_e16": [
+   "Hop, hop, hop, to the top!",
+   "nar"
+  ],
+  "s_e17": [
+   "The comet flies on. We are off to the robots!",
+   "nar"
+  ],
+  "s_e18": [
+   "Click! The door is open.",
+   "nar"
+  ],
+  "s_e19": [
+   "Both doors open. The robots are amazed!",
+   "nar"
+  ],
+  "s_e20": [
+   "Safe on the other side. Phew!",
+   "nar"
+  ],
+  "s_e21": [
+   "Down the hatch!",
+   "nar"
+  ],
+  "s_e22": [
+   "One brave climber opened every door.",
+   "nar"
+  ],
+  "s_e23": [
+   "Beep, beep! The robots wave goodbye.",
+   "nar"
+  ],
+  "s_e24": [
+   "The gate is open. It is warm in here!",
+   "nar"
+  ],
+  "s_e25": [
+   "Nobody got hot feet!",
+   "nar"
+  ],
+  "s_e26": [
+   "A little sooty, but all the way down!",
+   "nar"
+  ],
+  "s_e27": [
+   "Up top and deep down. Both found!",
+   "nar"
+  ],
+  "s_e28": [
+   "Only one more step to the moon lamp!",
+   "nar"
+  ],
+  "s_e29": [
+   "Every star piece is found. Now the moon can shine again!",
+   "nar"
+  ],
   "c_stop": [
    "Halt",
    "bud"
@@ -714,6 +1046,14 @@
   ],
   "c_mine": [
    "Slide",
+   "bud"
+  ],
+  "c_beam": [
+   "Star bridge",
+   "bud"
+  ],
+  "c_turn": [
+   "Turn around",
    "bud"
   ]
  },
@@ -944,6 +1284,98 @@
   ],
   "m58": [
    "NOCHMAL!",
+   "bud"
+  ],
+  "m59": [
+   "Eines Nachts schauten die Buds nach oben. Der Mond war weg!",
+   "nar"
+  ],
+  "m60": [
+   "Kein Mond. Kein Mondlicht. Nur Dunkelheit.",
+   "nar"
+  ],
+  "m61": [
+   "Da purzelte etwas Kleines herunter. Pling!",
+   "nar"
+  ],
+  "m62": [
+   "Hallo! Ich bin Pip!",
+   "pip"
+  ],
+  "m63": [
+   "Pip war ein kleiner Stern. Und Pip war sehr traurig.",
+   "nar"
+  ],
+  "m64": [
+   "Die Mondlaterne ist zerbrochen! Ihre Sternenstücke sind über den ganzen Himmel gefallen.",
+   "nar"
+  ],
+  "m65": [
+   "Ohne die Sternenstücke kann der Mond nicht leuchten.",
+   "nar"
+  ],
+  "m66": [
+   "Also packten die Buds die Rakete. Und natürlich einen Kuchen.",
+   "nar"
+  ],
+  "m67": [
+   "Die Wolkentreppe hinauf, am Eiskometen vorbei und an der Roboterstation ...",
+   "nar"
+  ],
+  "m68": [
+   "... bis zur Sternenschmiede, wo die Laterne repariert werden kann.",
+   "nar"
+  ],
+  "m69": [
+   "Wollen wir Pip helfen, die Sternenstücke zu finden?",
+   "nar"
+  ],
+  "m70": [
+   "Auf geht's nach oben!",
+   "bud"
+  ],
+  "m72": [
+   "Die Wolkentreppe hinauf, über den Mond, am Kometen vorbei und durch die Roboterstation ...",
+   "nar"
+  ],
+  "m73": [
+   "Die Buds hatten jedes einzelne Sternenstück gefunden.",
+   "nar"
+  ],
+  "m74": [
+   "In der Sternenschmiede setzten sie alle zusammen. Eins, zwei, drei ...",
+   "nar"
+  ],
+  "m75": [
+   "Jetzt!",
+   "pip"
+  ],
+  "m76": [
+   "Und die Mondlaterne begann zu leuchten.",
+   "nar"
+  ],
+  "m77": [
+   "Sie schien über die Wolken, über das Meer und über Buddletop.",
+   "nar"
+  ],
+  "m78": [
+   "Gute Nacht, Mond!",
+   "bud"
+  ],
+  "m79": [
+   "Pip flog zurück an den Himmel, gleich neben den Mond.",
+   "nar"
+  ],
+  "m80": [
+   "Und jede Nacht funkelt Pip zu den Buds hinunter.",
+   "nar"
+  ],
+  "m81": [
+   "Gute Nacht, kleine Buds.",
+   "nar"
+  ],
+  "m82": [
+   "Noch eine Geschichte!",
    "bud"
   ],
   "o0": [
@@ -1378,6 +1810,246 @@
    "Rori ist zu Hause!",
    "nar"
   ],
+  "s_o0": [
+   "Schau, ein Sternenstück! Pip baut eine Brücke aus Sternenlicht über die Lücke.",
+   "nar"
+  ],
+  "s_o1": [
+   "Manche Wolken federn! Wo eine fehlt, legst du deine eigene hin.",
+   "nar"
+  ],
+  "s_o2": [
+   "Das Sternenstück liegt hinter uns! Ein Bud muss umdrehen.",
+   "nar"
+  ],
+  "s_o3": [
+   "Oben auf dem Wolkenturm liegt ein Sternenstück. Wer klettert hoch, und wer gräbt sich durch?",
+   "nar"
+  ],
+  "s_o4": [
+   "Eine Lücke, eine Stufe und ein Sternenstück hoch in der Luft. Überleg in Ruhe, was du brauchst.",
+   "nar"
+  ],
+  "s_o5": [
+   "Zwei Sternenstücke, eins links und eins rechts. Du brauchst nicht jede Karte!",
+   "nar"
+  ],
+  "s_o6": [
+   "Auf dem Mond ist alles federleicht. Raketensprünge gehen extra weit!",
+   "nar"
+  ],
+  "s_o7": [
+   "Kristall ist viel zu hart zum Graben. Wir müssen oben drüber!",
+   "nar"
+  ],
+  "s_o8": [
+   "Das geht ganz schön tief runter. Grab an der richtigen Stelle ein Loch, dann liegt das Sternenstück auf dem Weg.",
+   "nar"
+  ],
+  "s_o9": [
+   "Hüpfen, bauen oder klettern? Es gibt drei Wege nach oben. Welcher bringt alle hinauf?",
+   "nar"
+  ],
+  "s_o10": [
+   "Ein Sternenstück links, eins oben auf dem Kristall. Blasen steigen hier ganz hoch!",
+   "nar"
+  ],
+  "s_o11": [
+   "Eine Wand, eine breite Lücke und ein Kristall. Ein Sternenstück hängt in der Luft. Wer springt hin?",
+   "nar"
+  ],
+  "s_o12": [
+   "Brr! Eis ist zu hart zum Graben. Aber schau, da ist ein Fleck aus Schnee.",
+   "nar"
+  ],
+  "s_o13": [
+   "Drei Lücken, und hoch über der letzten hängt ein Sternenstück. Welche Brücke kommt wohin?",
+   "nar"
+  ],
+  "s_o14": [
+   "Eine Rutsche durch den Schnee! Aber nicht zu früh, da ist Eis darunter.",
+   "nar"
+  ],
+  "s_o15": [
+   "Zwei Böden aus Eis, und jeder hat einen Stöpsel aus Schnee. Finde sie und grab!",
+   "nar"
+  ],
+  "s_o16": [
+   "Hüpfwolken tragen uns die Eistreppe hinauf. Aber eine fehlt!",
+   "nar"
+  ],
+  "s_o17": [
+   "Schnee, Eis und eine Lücke. Ein Sternenstück liegt oben auf dem Eisblock.",
+   "nar"
+  ],
+  "s_o18": [
+   "Die Tür ist zu. Der Knopf dafür ist oben auf der Kiste hinter uns.",
+   "nar"
+  ],
+  "s_o19": [
+   "Zwei Türen und zwei Knöpfe. Jeder Knopf hat die Farbe seiner Tür.",
+   "nar"
+  ],
+  "s_o20": [
+   "Vorsicht! Dieser Knopf öffnet den Boden. Kommen wir vorbei, ohne draufzutreten?",
+   "nar"
+  ],
+  "s_o21": [
+   "Wir sind oben, und der Ausgang ist unten. Dieser Knopf öffnet eine Tür im Boden!",
+   "nar"
+  ],
+  "s_o22": [
+   "Der Knopf für das erste Tor liegt hinter dem Tor. Jemand muss drüberklettern!",
+   "nar"
+  ],
+  "s_o23": [
+   "Ein Knopf ist gut und einer ist schlecht. Und oben auf der Kiste liegt ein Sternenstück.",
+   "nar"
+  ],
+  "s_o24": [
+   "Willkommen in der Sternenschmiede! Der Knopf für das Tor ist hoch oben. Eine Blase kommt dorthin.",
+   "nar"
+  ],
+  "s_o25": [
+   "Hüpfwolken über dem Gold. Ein Amboss steht im Weg, und obendrauf liegt ein Sternenstück.",
+   "nar"
+  ],
+  "s_o26": [
+   "Durch den Schornstein nach unten, Stockwerk für Stockwerk. Wo ist die weiche Stelle?",
+   "nar"
+  ],
+  "s_o27": [
+   "Ein Sternenstück liegt oben und eins tief drinnen. Durch den Hügel läuft Eisen, also rutsch auf der richtigen Seite!",
+   "nar"
+  ],
+  "s_o28": [
+   "Drei Sternenstücke! Lass dir Zeit. Pip glaubt an dich.",
+   "nar"
+  ],
+  "s_o29": [
+   "Da ist die Mondlaterne! Die letzten drei Sternenstücke, und alles, was wir gelernt haben.",
+   "nar"
+  ],
+  "s_e0": [
+   "Ein Sternenstück gefunden! Pip funkelt vor Freude.",
+   "nar"
+  ],
+  "s_e1": [
+   "Boing, boing, und hoch hinaus!",
+   "nar"
+  ],
+  "s_e2": [
+   "Hin und wieder zurück. Gut gedreht!",
+   "nar"
+  ],
+  "s_e3": [
+   "Einer drüber, die anderen durch. Schlau!",
+   "nar"
+  ],
+  "s_e4": [
+   "Stufe für Stufe, ganz nach oben!",
+   "nar"
+  ],
+  "s_e5": [
+   "Die Wolken liegen hinter uns. Nächster Halt: der Mond!",
+   "nar"
+  ],
+  "s_e6": [
+   "Wusch! Was für ein Sprung.",
+   "nar"
+  ],
+  "s_e7": [
+   "Hoch und drüber. Dem Kristall war es egal.",
+   "nar"
+  ],
+  "s_e8": [
+   "Weiche Landung im Mondstaub!",
+   "nar"
+  ],
+  "s_e9": [
+   "Alle sind oben. Gut gewählt!",
+   "nar"
+  ],
+  "s_e10": [
+   "Pst. Der Krater schläft noch.",
+   "nar"
+  ],
+  "s_e11": [
+   "Der Mond war toll. Und jetzt: dem Kometen hinterher!",
+   "nar"
+  ],
+  "s_e12": [
+   "Durch den Schnee und raus. Gut gesehen!",
+   "nar"
+  ],
+  "s_e13": [
+   "Trockene Füße und ein Sternenstück!",
+   "nar"
+  ],
+  "s_e14": [
+   "Juhu! Genau am Eis vorbei.",
+   "nar"
+  ],
+  "s_e15": [
+   "Plopp, plopp, durch beide Böden!",
+   "nar"
+  ],
+  "s_e16": [
+   "Hüpf, hüpf, hüpf, bis ganz nach oben!",
+   "nar"
+  ],
+  "s_e17": [
+   "Der Komet fliegt weiter. Wir besuchen die Roboter!",
+   "nar"
+  ],
+  "s_e18": [
+   "Klick! Die Tür ist offen.",
+   "nar"
+  ],
+  "s_e19": [
+   "Beide Türen offen. Die Roboter staunen!",
+   "nar"
+  ],
+  "s_e20": [
+   "Sicher auf der anderen Seite. Puh!",
+   "nar"
+  ],
+  "s_e21": [
+   "Ab durch die Luke!",
+   "nar"
+  ],
+  "s_e22": [
+   "Ein mutiger Kletterer hat alle Türen geöffnet.",
+   "nar"
+  ],
+  "s_e23": [
+   "Piep, piep! Die Roboter winken zum Abschied.",
+   "nar"
+  ],
+  "s_e24": [
+   "Das Tor ist offen. Hier ist es schön warm!",
+   "nar"
+  ],
+  "s_e25": [
+   "Keiner hat heiße Füße bekommen!",
+   "nar"
+  ],
+  "s_e26": [
+   "Ein bisschen rußig, aber ganz unten!",
+   "nar"
+  ],
+  "s_e27": [
+   "Oben und tief unten. Beide gefunden!",
+   "nar"
+  ],
+  "s_e28": [
+   "Nur noch ein Schritt bis zur Mondlaterne!",
+   "nar"
+  ],
+  "s_e29": [
+   "Alle Sternenstücke sind gefunden. Jetzt kann der Mond wieder leuchten!",
+   "nar"
+  ],
   "c_stop": [
    "Halt",
    "bud"
@@ -1432,6 +2104,14 @@
   ],
   "c_mine": [
    "Rutsche",
+   "bud"
+  ],
+  "c_beam": [
+   "Sternenbrücke",
+   "bud"
+  ],
+  "c_turn": [
+   "Umdrehen",
    "bud"
   ]
  }

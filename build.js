@@ -28,7 +28,7 @@ const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="description" content="Tumblebuds - help the Buds find their way: The Journey Home (30 levels) and The Dino Egg (24 levels).">
+<meta name="description" content="Tumblebuds - help the Buds find their way: The Journey Home (30 levels), The Dino Egg (24 levels) and The Moon Lamp (30 levels).">
 <meta name="theme-color" content="#1d2a33">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -48,7 +48,7 @@ fs.writeFileSync(path.join(out, 'index.html'), html);
 
 fs.writeFileSync(path.join(out, 'manifest.webmanifest'), JSON.stringify({
   name: 'Tumblebuds', short_name: 'Tumblebuds',
-  description: 'Help the Buds find their way: The Journey Home (30 levels across beach, sea, desert, mountain and stars) and The Dino Egg (24 levels on Dinosaur Island).',
+  description: 'Help the Buds find their way: The Journey Home (30 levels across beach, sea, desert, mountain and stars), The Dino Egg (24 levels on Dinosaur Island) and The Moon Lamp (30 levels up in the night sky).',
   start_url: './', scope: './', id: './',
   display: 'fullscreen', display_override: ['fullscreen', 'standalone'],
   orientation: 'any', background_color: '#1d2a33', theme_color: '#1d2a33',
