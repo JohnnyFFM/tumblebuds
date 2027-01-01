@@ -1,4 +1,4 @@
-// node test-levels.js index.html [story] [level] [offset]      story: 1 The Journey Home, 2 The Dino Egg, 0 or none: both
+// node test-levels.js index.html [story] [level] [offset]      story: 1 The Journey Home, 2 The Dino Egg, 3 The Moon Lamp, 0 or none: all
 // Plays every level with a scripted solution (must win) and once with no orders at all (must lose).
 // offset shifts every order by that many pixels along the walking direction, to check that the timing is not too tight.
 const fs=require('fs');
@@ -68,6 +68,13 @@ const SOL2=[
 {all:[['swim',60],['glide',940,{y1:300}]],s:[['bash',150],['mine',330],['tramp',895,{y0:340}]]},
 //#SOL2
 ];
+const SOL3=[
+{s:[['beam',512]]},
+{s:[['turn',600]]},
+{all:[['bub',470]],s:[['bash',740]],n:1},
+{},
+//#SOL3
+];
 const run=new Function('SOL','story','only','off',sim+`
 const out=[];setStory(story);
 if(SOL.length!==LEVELS.length)out.push('FAIL '+SOL.length+' solutions for '+LEVELS.length+' levels');
@@ -76,7 +83,7 @@ for(let li=0;li<Math.min(SOL.length,LEVELS.length);li++){
   buildLevel(li);
   const play=(sol)=>{
     resetSim();const log=[];let rel=false;const halted=[],got={},seq=Object.assign({},sol.w||{});if(sol.s)seq[0]=sol.s;const kk={};let todo=0;for(const id in seq){kk[id]=0;todo+=seq[id].length;}
-    FX.ev=(n,c)=>{if(n==='splat'||n==='drown')log.push(n+' #'+c.id+' @'+c.x+','+c.y+' t'+G.tick);};
+    FX.ev=(n,c)=>{if(n==='splat'||n==='drown')log.push(n+' #'+c.id+' @'+c.x+','+c.y+' t'+G.tick);if(n==='piece'||n==='door'||n==='clank')log.push(n+' @'+(c.bx||c.x)+','+(c.by||c.y)+' t'+G.tick);};
     const fits=(b,sk,x0,q)=>{const d=q.d||1,x=x0+off*d,perm=sk==='float'||sk==='swim'||sk==='glide';
       if(!(q.st==='any'||perm||b.st===(q.st||'walk')))return false;
       if(!(q.st||perm||b.dir===d))return false;
@@ -93,13 +100,13 @@ for(let li=0;li<Math.min(SOL.length,LEVELS.length);li++){
       if(!rel&&todo<=0&&(!sc||sc.st==='walk'||sc.st==='exit'||sc.st==='swim')){rel=true;for(const b of halted)if(b)release(b);log.push('release t'+G.tick);}
     }
     log.push('END '+G.buds.map(b=>b.id+':'+b.st+'@'+b.x+','+b.y+(b.dir>0?'>':'<')).join(' '));
-    return {saved:G.saved,lost:G.lost,won:won(),secs:Math.round(G.tick/60),todo,log};
+    return {saved:G.saved,lost:G.lost,got:G.got,won:won(),secs:Math.round(G.tick/60),todo,log};
   };
   const a=play(SOL[li]);
   resetSim();FX.ev=()=>{};while(!G.ended)stepSim();
-  const ncards=Object.keys(LEVELS[li].c).length,ok=a.won&&!won()&&ncards<=6;
-  out.push((ok?'ok  ':'FAIL')+' L'+(li+1)+' saved '+a.saved+'/'+TOTAL+' need '+NEED+' lost '+a.lost+(hasRori()?' rori '+G.rori:'')+' '+a.secs+'s of '+TIME_LIMIT/60+' open orders '+a.todo+' cards '+ncards+' | idle saved '+G.saved+(ok&&only<0?'':'\\n   '+a.log.slice(-(+process.env.LOGN||14)).join('\\n   ')));
+  const ncards=Object.keys(LEVELS[li].c).length,ok=a.won&&!won()&&ncards<=6,pcs=PIECES.length?' pieces '+a.got+'/'+PIECES.length:'';
+  out.push((ok?'ok  ':'FAIL')+' L'+(li+1)+' saved '+a.saved+'/'+TOTAL+' need '+NEED+' lost '+a.lost+(hasRori()?' rori '+G.rori:'')+pcs+' '+a.secs+'s of '+TIME_LIMIT/60+' open orders '+a.todo+' cards '+ncards+' | idle saved '+G.saved+(ok&&only<0?'':'\\n   '+a.log.slice(-(+process.env.LOGN||14)).join('\\n   ')));
 }
 return out;`);
 const st=+process.argv[3]||0,only=process.argv[4]?+process.argv[4]-1:-1,off=+process.argv[5]||0;
-for(const s of st?[st]:[1,2]){const r=run(s===2?SOL2:SOL1,s-1,only,off);console.log('Story '+s+'\n'+r.join('\n'));}
+for(const s of st?[st]:[1,2,3]){const r=run([SOL1,SOL2,SOL3][s-1],s-1,only,off);console.log('Story '+s+'\n'+r.join('\n'));}
