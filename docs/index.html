@@ -711,6 +711,9 @@ function walkStep(c){
     const d=(s.x-c.x)*c.dir;if(d>0&&d<=8){c.dir=-c.dir;return 'turn';}
   }
   const nx=c.x+c.dir,MU=c.run?MAXUP*2:MAXUP;
+  /* a hard block is a wall even when the wavy ground leaves a slit under it: a Bud needs head room */
+  if(HARD.length||DOORS.length){let ny=c.y;if(S(nx,c.y-1)){let up=1;while(up<=MU&&S(nx,c.y-1-up))up++;if(up<=MU)ny=c.y-up;}else{let dn=0;while(dn<=MAXDN&&!S(nx,c.y+dn))dn++;if(dn<=MAXDN)ny=c.y+dn;}
+    if(hardIn(nx,ny-11,1,10)){if(c.climb&&c.st==='walk'&&nx>=0&&nx<W){c.st='clm';return 'climb';}c.dir=-c.dir;return 'wall';}}
   if(S(nx,c.y-1)){
     let up=1;while(up<=MU&&S(nx,c.y-1-up))up++;
     if(up>MU){
@@ -7414,7 +7417,7 @@ function frame(ms){
 
 /* ---------- boot ---------- */
 /* build.js raises the last number and stamps the time on every build */
-const VERSION='0.4.46',BUILT='2027-01-01 17:56 UTC';
+const VERSION='0.4.47',BUILT='2027-01-01 18:25 UTC';
 document.querySelectorAll('.verT').forEach(e=>{e.textContent='DEMO · v'+VERSION+(BUILT?' · '+BUILT:'');});
 'TUMBLEBUDS'.split('').forEach((ch,i)=>{const s=document.createElement('span');s.textContent=ch;s.style.animationDelay=(i*.09)+'s';$('logo').append(s);});
 if(/[?&]all\b/.test(location.search))SAVE.all=1;
