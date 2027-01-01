@@ -4183,8 +4183,8 @@ function endGame(){
   const win=won(),stars=!win?0:G.saved>=TOTAL?3:G.saved>=Math.ceil((NEED+TOTAL)/2)?2:1;
   setTimeout(()=>{
     if(mode!=='end')return;
-    $('eHead').textContent=win?LT.e[LVL]:tr(24);
-    $('eText').textContent=tr(25,G.saved,TOTAL)+(win?'':G.saved>=NEED?' '+tr(G.got<PIECES.length?88:81):' '+tr(26,NEED));
+    const pcMiss=!win&&G.saved>=NEED&&G.got<PIECES.length;$('eHead').textContent=win?LT.e[LVL]:pcMiss?tr(88):tr(24);
+    $('eText').textContent=tr(25,G.saved,TOTAL)+(win?'':G.saved>=NEED?(pcMiss?'':' '+tr(81)):' '+tr(26,NEED));
     $('eSub').textContent=win?tr(30,LVL+1)+' · '+LT.n[LVL]+(stars===3?' · '+tr(28):''):tr(29);
     [...$('eStars').children].forEach((s,i)=>{s.classList.remove('on');setTimeout(()=>s.classList.toggle('on',i<stars),250+i*280);});
     endDress(win,stars);
